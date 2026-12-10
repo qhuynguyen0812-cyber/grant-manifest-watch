@@ -198,6 +198,28 @@ class GrantTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "precede"):
             watch_delta(prior, current, "round-two.json")
 
+    def test_registry_rotation_surfaces_while_grant_stays_on_hold(self):
+        from review_page import watch_delta
+        previous = self.bundle
+        current = copy.deepcopy(previous)
+        evidence = current["evidence"]
+        snapshot = evidence["snapshot"]
+        asset = self.wrong["asset"]
+        old_mint = self.snapshot["catalog"][asset]["mint"]
+        new_mint = self.bern["mint"]
+        self.assertNotIn(new_mint, (old_mint, self.wrong["mint"]))
+        snapshot["catalog"][asset]["mint"] = new_mint
+        snapshot["captured_at"] += 1
+        current["sha256"] = grantwatch.digest(evidence)
+        current["decisions"] = grantwatch.evaluate(evidence["manifest"], snapshot)
+        keys, _, _ = grantwatch.changes({}, grantwatch.verify_bundle(previous))
+        _, changed, _ = grantwatch.changes(keys, grantwatch.verify_bundle(current))
+        self.assertIn(self.wrong["id"], changed)
+        history = watch_delta(current, previous, "earlier.json")
+        self.assertIn(f"<b>{self.wrong['id']}</b> HOLD &rarr; HOLD", history)
+        self.assertIn(f"<dt>Previous CoinGecko mint</dt><dd>{old_mint}</dd>", history)
+        self.assertIn(f"<dt>Current CoinGecko mint</dt><dd>{new_mint}</dd>", history)
+
     def test_changed_queue_only_flags_decision_changes(self):
         rows = grantwatch.verify_bundle(self.bundle)
         prev,changed,removed=grantwatch.changes({},rows)

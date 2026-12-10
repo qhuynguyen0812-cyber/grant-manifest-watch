@@ -40,7 +40,13 @@ def watch_delta(bundle, previous, previous_name):
         before = old[row_id]["status"] if row_id in old else "ADDED"
         current = new[row_id]
         why = ", ".join(LABELS.get(r, r.replace("_", " ").lower()) for r in current["reasons"])
-        items.append(f"<li><b>{h(row_id)}</b> {h(before)} &rarr; {h(current['status'])} &middot; {h(why)}</li>")
+        details = ""
+        prior = old.get(row_id, {})
+        if (prior.get("asset") == current["asset"] and prior.get("expected_mint")
+                and current.get("expected_mint") and prior["expected_mint"] != current["expected_mint"]):
+            details = ("<dl>" + field("Previous CoinGecko mint", prior["expected_mint"])
+                       + field("Current CoinGecko mint", current["expected_mint"]) + "</dl>")
+        items.append(f"<li><b>{h(row_id)}</b> {h(before)} &rarr; {h(current['status'])} &middot; {h(why)}{details}</li>")
     for row_id in removed:
         items.append(f"<li><b>{h(row_id)}</b> removed from manifest</li>")
     delta = "<ul>" + "".join(items) + "</ul>" if items else "<p>No policy decisions changed.</p>"

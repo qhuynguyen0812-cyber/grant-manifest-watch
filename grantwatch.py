@@ -73,7 +73,7 @@ def report(bundle):
 
 def changes(previous, current):
     def key(row):
-        return (row["status"], tuple(row["reasons"]), row["asset"], row["mint"], row.get("fee_units"),
+        return (row["status"], tuple(row["reasons"]), row["asset"], row["mint"], row.get("expected_mint"), row.get("fee_units"),
                 row.get("net_tokens"), row.get("next_fee"), tuple(row.get("notes", [])))
     updated = {r["id"]: key(r) for r in current}
     changed = [i for i in updated if i not in previous or previous[i] != updated[i]]
