@@ -1,5 +1,6 @@
 import copy
 import json
+import os
 from datetime import datetime, timezone
 from http.client import IncompleteRead
 from pathlib import Path
@@ -69,6 +70,38 @@ class GrantTest(unittest.TestCase):
         for key in ("quotes","catalog","chain"):
             s = dict(self.snapshot, **{key:{}})
             self.assertEqual(policy.inspect(self.travel,s)["status"],"REVIEW")
+
+    def test_live_sources_route_keys_to_the_matching_host(self):
+        mint = self.travel["mint"]
+        mapping = {"solana": {"contract_address": mint, "decimal_place": 6}}
+        catalog = {"id": "usd-coin", "detail_platforms": mapping}
+        quotes = {"usd-coin": {"usd": 1, "last_updated_at": self.snapshot["captured_at"]}}
+        demo = {"COINGECKO_DEMO_KEY": "demo-test-value"}
+        pro = {"COINGECKO_PRO_KEY": "pro-test-value"}
+        for env, host, headers in [
+            ({}, sources.CG, {}),
+            (demo, sources.CG, {"x-cg-demo-api-key": "demo-test-value"}),
+            (pro, sources.CG_PRO, {"x-cg-pro-api-key": "pro-test-value"}),
+            (demo | pro, sources.CG_PRO, {"x-cg-pro-api-key": "pro-test-value"}),
+        ]:
+            with self.subTest(host=host, variables=list(env)), patch.dict(os.environ, env, clear=True), \
+                 patch("sources.fetch", side_effect=[catalog, quotes, {"result": "fixture"}]) as fetch, \
+                 patch("sources.read_chain", return_value=self.snapshot["chain"]):
+                evidence = sources.collect([self.travel])
+                self.assertFalse(evidence["errors"])
+                self.assertEqual(sources.rpc("getGenesisHash", []), "fixture")
+                catalogue_call, price_call, chain_call = fetch.call_args_list
+                for call, path, url in [
+                    (catalogue_call, "/coins/usd-coin?", evidence["catalog"]["usd-coin"]["source"]),
+                    (price_call, "/simple/price?", evidence["quote_source"]),
+                ]:
+                    self.assertTrue(url.startswith(host + path))
+                    self.assertEqual(call.args, (url,))
+                    self.assertEqual(call.kwargs["headers"], headers)
+                self.assertEqual(chain_call.args[0], sources.RPC)
+                self.assertEqual(chain_call.args[2], {"Content-Type": "application/json"})
+                for sentinel in env.values():
+                    self.assertNotIn(sentinel, json.dumps(evidence))
 
     def test_partial_batch_keeps_valid_quotes_and_chain_checks(self):
         recorded = self.snapshot["quotes"]

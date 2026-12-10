@@ -11,6 +11,7 @@ from urllib.parse import urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 CG = "https://api.coingecko.com/api/v3"
+CG_PRO = "https://pro-api.coingecko.com/api/v3"
 RPC = "https://api.mainnet-beta.solana.com"
 MAINNET = "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d"
 BASE58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
@@ -56,8 +57,7 @@ def rpc(method, params):
 def catalog(asset):
     fields = {key: "false" for key in ("localization", "tickers", "market_data", "community_data",
                                        "developer_data", "sparkline")}
-    url = f"{CG}/coins/{asset}?" + urlencode(fields)
-    headers = cg_headers()
+    url, headers = cg_request(f"/coins/{asset}", fields)
     entry = fetch(url, headers=headers)
     if not isinstance(entry, dict) or entry.get("id") != asset:
         raise ValueError("catalogue ID mismatch")
@@ -69,9 +69,12 @@ def catalog(asset):
             "mint": mapping.get("contract_address"), "decimals": mapping.get("decimal_place")}
 
 
-def cg_headers():
-    key = os.environ.get("COINGECKO_DEMO_KEY")
-    return {"x-cg-demo-api-key": key} if key else {}
+def cg_request(path, params):
+    pro_key = os.environ.get("COINGECKO_PRO_KEY")
+    if pro_key:
+        return CG_PRO + path + "?" + urlencode(params), {"x-cg-pro-api-key": pro_key}
+    demo_key = os.environ.get("COINGECKO_DEMO_KEY")
+    return CG + path + "?" + urlencode(params), {"x-cg-demo-api-key": demo_key} if demo_key else {}
 
 
 def read_chain(mints):
@@ -101,10 +104,10 @@ def collect(grants):
             result["catalog"][asset] = catalog(asset)
         except (KeyError, TypeError, ValueError) as error:
             result["errors"][asset] = str(error)
-    query = urlencode({"ids": ",".join(assets), "vs_currencies": "usd", "include_last_updated_at": "true"})
-    result["quote_source"] = CG + "/simple/price?" + query
+    query = {"ids": ",".join(assets), "vs_currencies": "usd", "include_last_updated_at": "true"}
+    result["quote_source"], headers = cg_request("/simple/price", query)
     try:
-        quotes = fetch(result["quote_source"], headers=cg_headers())
+        quotes = fetch(result["quote_source"], headers=headers)
         if not isinstance(quotes, dict):
             raise ValueError("invalid batch price response")
         for asset in assets:

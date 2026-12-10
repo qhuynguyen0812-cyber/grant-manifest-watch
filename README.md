@@ -33,7 +33,7 @@ python grantwatch.py check examples/review.json
 python grantwatch.py watch examples/review.json --rounds 3 --interval 90
 ```
 
-Public API access works without a key, subject to rate limits. If you have a CoinGecko Demo API key, set the optional environment variable documented in [.env.example](.env.example) in the launching shell. The CLI reads the process environment. Longer intervals reduce repeated requests.
+For the hackathon's complimentary Analyst plan, set `COINGECKO_PRO_KEY` in the launching shell. Both the mint lookup and batch quote then use CoinGecko's Pro API. For a Demo key, set `COINGECKO_DEMO_KEY`. The Analyst key takes precedence if both are set. Leaving both unset uses the public API, subject to rate limits. The saved evidence records the source URLs. API keys travel in request headers and stay out of those URLs. [CoinGecko Pro authentication](https://docs.coingecko.com/reference/authentication) · [Demo authentication](https://docs.coingecko.com/demo/reference/authentication)
 
 Each run gets its own directory under `runs/`. Open `queue.json` for the current hold, review and pass lists, changed IDs, removed IDs and the filename of the underlying bundle. The first check lists all grants as changed. Later checks surface changes to policy decisions and fee evidence. Small price fluctuations that keep a decision the same are available in the bundle.
 
