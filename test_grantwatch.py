@@ -1,5 +1,7 @@
 import copy
 import json
+from datetime import datetime, timezone
+from http.client import IncompleteRead
 from pathlib import Path
 import unittest
 from unittest.mock import patch
@@ -67,6 +69,53 @@ class GrantTest(unittest.TestCase):
         for key in ("quotes","catalog","chain"):
             s = dict(self.snapshot, **{key:{}})
             self.assertEqual(policy.inspect(self.travel,s)["status"],"REVIEW")
+
+    def test_partial_batch_keeps_valid_quotes_and_chain_checks(self):
+        recorded = self.snapshot["quotes"]
+        api_quotes = {
+            asset: {"usd": quote["usd"], "last_updated_at": quote["asof"]}
+            for asset, quote in recorded.items()
+        }
+        api_quotes["paypal-usd"] = None
+        with patch("sources.fetch", return_value=api_quotes), \
+             patch("sources.catalog", side_effect=self.snapshot["catalog"].__getitem__), \
+             patch("sources.read_chain", return_value=self.snapshot["chain"]) as read_chain, \
+             patch("sources.datetime") as clock:
+            clock.now.return_value = datetime.fromtimestamp(self.snapshot["captured_at"], timezone.utc)
+            result = sources.collect(self.grants)
+        read_chain.assert_called_once_with(sorted({row["mint"] for row in self.grants}))
+        self.assertEqual(result["quotes"], {asset: recorded[asset] for asset in ("bonkearn", "usd-coin")})
+        self.assertEqual(result["errors"], {"quote:paypal-usd": "quote unavailable"})
+        decisions = [policy.inspect(row, result) for row in self.grants]
+        self.assertEqual([(row["status"], row["reasons"]) for row in decisions], [
+            ("PASS", ["WITHIN_POLICY"]), ("HOLD", ["MINT_MISMATCH"]),
+            ("REVIEW", ["PRICE_UNAVAILABLE"]), ("HOLD", ["TOKEN_FEE_OVER_LIMIT"]),
+        ])
+
+    def test_invalid_price_batch_preserves_chain_evidence(self):
+        with patch("sources.catalog", side_effect=self.snapshot["catalog"].__getitem__), \
+             patch("sources.fetch", return_value=[]), \
+             patch("sources.read_chain", return_value=self.snapshot["chain"]):
+            result = sources.collect(self.grants)
+        self.assertEqual(result["quotes"], {})
+        self.assertEqual(result["errors"], {"quotes": "invalid batch price response"})
+        self.assertEqual(result["chain"], self.snapshot["chain"])
+        self.assertEqual(policy.inspect(self.bern, result)["reasons"], ["TOKEN_FEE_OVER_LIMIT"])
+
+    def test_catalogue_missing_solana_mapping(self):
+        for platforms in (None, {}, {"solana": None}, {"solana": {}}):
+            with self.subTest(platforms=platforms), \
+                 patch("sources.fetch", return_value={"id": "usd-coin", "detail_platforms": platforms}):
+                with self.assertRaisesRegex(ValueError, "mapping unavailable"):
+                    sources.catalog("usd-coin")
+
+    def test_transport_failure_records_unavailable_evidence(self):
+        for failure in (TimeoutError(), IncompleteRead(b"partial")):
+            with self.subTest(failure=type(failure).__name__), \
+                 patch.object(sources.DIRECT, "open", side_effect=failure):
+                result = sources.collect([self.travel])
+            self.assertEqual(result["errors"], dict.fromkeys(("usd-coin", "quotes", "chain"), "source unavailable"))
+            self.assertEqual(policy.inspect(self.travel, result)["status"], "REVIEW")
 
     def test_hook_program_and_unknown_extension_require_review(self):
         mint = self.snapshot["chain"]["accounts"][self.floor["mint"]]["data"]["parsed"]["info"]

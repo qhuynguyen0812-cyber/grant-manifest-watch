@@ -5,7 +5,8 @@ import json
 import os
 from datetime import datetime, timezone
 from decimal import Decimal
-from urllib.error import HTTPError, URLError
+from http.client import HTTPException
+from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
@@ -40,7 +41,7 @@ def fetch(url, payload=None, headers=None):
             return json.load(response, parse_float=Decimal)
     except HTTPError as error:
         raise ValueError(f"HTTP {error.code}") from error
-    except (TimeoutError, URLError) as error:
+    except (OSError, HTTPException) as error:
         raise ValueError("source unavailable") from error
 
 
@@ -58,9 +59,12 @@ def catalog(asset):
     url = f"{CG}/coins/{asset}?" + urlencode(fields)
     headers = cg_headers()
     entry = fetch(url, headers=headers)
-    if entry.get("id") != asset:
+    if not isinstance(entry, dict) or entry.get("id") != asset:
         raise ValueError("catalogue ID mismatch")
-    mapping = entry.get("detail_platforms", {}).get("solana", {})
+    platforms = entry.get("detail_platforms")
+    mapping = platforms.get("solana") if isinstance(platforms, dict) else None
+    if not isinstance(mapping, dict) or not mint_address(mapping.get("contract_address")):
+        raise ValueError("Solana catalogue mapping unavailable")
     return {"source": url, "id": entry["id"], "symbol": entry.get("symbol"),
             "mint": mapping.get("contract_address"), "decimals": mapping.get("decimal_place")}
 
@@ -101,10 +105,14 @@ def collect(grants):
     result["quote_source"] = CG + "/simple/price?" + query
     try:
         quotes = fetch(result["quote_source"], headers=cg_headers())
+        if not isinstance(quotes, dict):
+            raise ValueError("invalid batch price response")
         for asset in assets:
-            if asset in quotes:
-                result["quotes"][asset] = {"usd": str(quotes[asset].get("usd", "")),
-                                          "asof": quotes[asset].get("last_updated_at")}
+            quote = quotes.get(asset)
+            if not isinstance(quote, dict):
+                result["errors"][f"quote:{asset}"] = "quote unavailable"
+                continue
+            result["quotes"][asset] = {"usd": str(quote.get("usd", "")), "asof": quote.get("last_updated_at")}
     except (ValueError, KeyError, TypeError) as error:
         result["errors"]["quotes"] = str(error)
     try:
