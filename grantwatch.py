@@ -82,7 +82,10 @@ def changes(previous, current):
 
 
 def run(manifest_path, output, rounds, interval):
+    from review_page import page
+
     previous = {}
+    prior_bundle = prior_name = None
     output.mkdir(parents=True, exist_ok=True)
     # Each watcher owns a directory; a second process cannot overwrite its latest decision.
     run_dir = Path(tempfile.mkdtemp(prefix="review-", dir=output))
@@ -97,6 +100,12 @@ def run(manifest_path, output, rounds, interval):
         previous, changed, removed = changes(previous, rows)
         target = run_dir / f"{i+1:04d}-{bundle['sha256'][:16]}.json"
         atomic_text(target, json.dumps(bundle, indent=2, default=str) + "\n")
+        # Each page links to immutable evidence, even while the next round is running.
+        comparable = prior_bundle and prior_bundle["evidence"]["snapshot"]["captured_at"] < snapshot["captured_at"]
+        review = page(bundle, target.name, previous=prior_bundle if comparable else None, previous_name=prior_name)
+        review_path = run_dir / "index.html"
+        atomic_text(review_path, review)
+        prior_bundle, prior_name = bundle, target.name
         queue = {"bundle": target.name, "observed_at": snapshot["captured_at"],
                  "finalized_slot": snapshot["chain"].get("slot"), "changed": changed, "removed": removed,
                  "hold": [r["id"] for r in rows if r["status"] == "HOLD"],
@@ -105,6 +114,7 @@ def run(manifest_path, output, rounds, interval):
         atomic_text(run_dir / "queue.json", json.dumps(queue, indent=2) + "\n")
         print(report(bundle), flush=True)
         print(f"Saved {target}. Changed: {', '.join(changed) or 'none'}.", flush=True)
+        print(f"Open {review_path.resolve()} to review this round.", flush=True)
         if i+1 < rounds:
             time.sleep(interval)
 

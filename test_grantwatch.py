@@ -1,6 +1,9 @@
 import copy
 import json
 import os
+from contextlib import redirect_stdout
+from io import StringIO
+from tempfile import TemporaryDirectory
 from datetime import datetime, timezone
 from http.client import IncompleteRead
 from pathlib import Path
@@ -197,6 +200,30 @@ class GrantTest(unittest.TestCase):
         self.assertNotIn("zero-fee-award", delta)
         with self.assertRaisesRegex(ValueError, "precede"):
             watch_delta(prior, current, "round-two.json")
+
+    def test_watch_publishes_current_page_linked_to_both_saved_bundles(self):
+        rounds = [json.loads(DEMO.with_name(name).read_bytes()) for name in ("round-one.json", "round-two.json")]
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            manifest = root / "manifest.json"
+            manifest.write_text(json.dumps(rounds[0]["evidence"]["manifest"]), encoding="utf-8")
+            def first_round_complete(_interval):
+                first_page, = root.glob("review-*/index.html")
+                html = first_page.read_text(encoding="utf-8")
+                self.assertIn(rounds[0]["sha256"], html)
+                self.assertNotIn("Previous evidence JSON", html)
+            with patch("grantwatch.collect", side_effect=[r["evidence"]["snapshot"] for r in rounds]), \
+                 patch("grantwatch.time.sleep", side_effect=first_round_complete), redirect_stdout(StringIO()):
+                grantwatch.run(manifest, root, 2, 60)
+            page_path, = root.glob("review-*/index.html")
+            html = page_path.read_text(encoding="utf-8")
+            self.assertIn("<b>travel-grant</b> PASS &rarr; REVIEW", html)
+            queue = json.loads(page_path.with_name("queue.json").read_bytes())
+            for i, recorded in enumerate(rounds, 1):
+                saved, = page_path.parent.glob(f"{i:04d}-*.json")
+                self.assertIn(f'href="{saved.name}"', html)
+                self.assertEqual(grantwatch.verify_bundle(json.loads(saved.read_bytes())), recorded["decisions"])
+            self.assertEqual(saved.name, queue["bundle"])
 
     def test_registry_rotation_surfaces_while_grant_stays_on_hold(self):
         from review_page import watch_delta

@@ -35,7 +35,9 @@ python grantwatch.py watch examples/review.json --rounds 3 --interval 90
 
 For the hackathon's complimentary Analyst plan, set `COINGECKO_PRO_KEY` in the launching shell. Both the mint lookup and batch quote then use CoinGecko's Pro API. For a Demo key, set `COINGECKO_DEMO_KEY`. The Analyst key takes precedence if both are set. Leaving both unset uses the public API, subject to rate limits. The saved evidence records the source URLs. API keys travel in request headers and stay out of those URLs. [CoinGecko Pro authentication](https://docs.coingecko.com/reference/authentication) · [Demo authentication](https://docs.coingecko.com/demo/reference/authentication)
 
-Each run gets its own directory under `runs/`. Open `queue.json` for the current hold, review and pass lists, changed IDs, removed IDs and the filename of the underlying bundle. The first check lists all grants as changed. Later checks flag changes in decisions, fees and registered mints. If CoinGecko changes an asset's Solana address, the history report shows the previous and current addresses even when the grant stays on hold. Small price fluctuations that keep a decision the same are available in the bundle.
+The command prints the path to a local `index.html`. Open it to review the grants and download the evidence for that round. During a watch, refresh the same page after the next check to see which grants changed and open both sets of evidence. The files stay in a separate directory under `runs/` for each run.
+
+For machine-readable results, open `queue.json` for the hold, review and pass lists, changed IDs, removed IDs and the underlying bundle filename. The first check lists all grants as changed. Later checks flag changes in decisions, fees and registered mints. If CoinGecko changes an asset's Solana address, the history report shows the previous and current addresses even when the grant stays on hold. Small price fluctuations that keep a decision the same are available in the bundle.
 
 Use either command below to build a portable HTML report. Keep the JSON files beside the report or preserve their relative paths.
 
