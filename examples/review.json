@@ -1,0 +1,36 @@
+{
+  "grants": [
+    {
+      "id": "travel-grant",
+      "asset": "usd-coin",
+      "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "tokens": "50",
+      "minimum_net_usd": "48",
+      "maximum_token_fee": "0"
+    },
+    {
+      "id": "copied-mint",
+      "asset": "usd-coin",
+      "mint": "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo",
+      "tokens": "50",
+      "minimum_net_usd": "48",
+      "maximum_token_fee": "0"
+    },
+    {
+      "id": "usd-floor",
+      "asset": "paypal-usd",
+      "mint": "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo",
+      "tokens": "50",
+      "minimum_net_usd": "55",
+      "maximum_token_fee": "0"
+    },
+    {
+      "id": "zero-fee-award",
+      "asset": "bonkearn",
+      "mint": "CKfatsPMUf8SkiURsDXs7eK6GWb4Jsd6UDbs7twMCWxo",
+      "tokens": "1000",
+      "minimum_net_usd": "0",
+      "maximum_token_fee": "0"
+    }
+  ]
+}

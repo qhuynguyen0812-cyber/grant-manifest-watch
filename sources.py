@@ -1,0 +1,115 @@
+"""Collect a self-contained public snapshot. Reads only; no wallet integration."""
+from __future__ import annotations
+
+import json
+import os
+from datetime import datetime, timezone
+from decimal import Decimal
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+CG = "https://api.coingecko.com/api/v3"
+RPC = "https://api.mainnet-beta.solana.com"
+MAINNET = "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d"
+BASE58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+
+
+def mint_address(value):
+    if not isinstance(value, str) or not 32 <= len(value) <= 44 or any(c not in BASE58 for c in value):
+        return False
+    number = 0
+    for c in value:
+        number = number * 58 + BASE58.index(c)
+    return len(value) - len(value.lstrip("1")) + (number.bit_length() + 7) // 8 == 32
+
+
+class DirectHTTP(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+DIRECT = build_opener(DirectHTTP)
+
+
+def fetch(url, payload=None, headers=None):
+    data = json.dumps(payload).encode() if payload is not None else None
+    request = Request(url, data=data, headers={"User-Agent": "GrantManifestWatch/1", **(headers or {})})
+    try:
+        with DIRECT.open(request, timeout=12) as response:
+            return json.load(response, parse_float=Decimal)
+    except HTTPError as error:
+        raise ValueError(f"HTTP {error.code}") from error
+    except (TimeoutError, URLError) as error:
+        raise ValueError("source unavailable") from error
+
+
+def rpc(method, params):
+    reply = fetch(RPC, {"jsonrpc": "2.0", "id": 1, "method": method, "params": params},
+                  {"Content-Type": "application/json"})
+    if "result" not in reply:
+        raise ValueError(f"{method} RPC error")
+    return reply["result"]
+
+
+def catalog(asset):
+    fields = {key: "false" for key in ("localization", "tickers", "market_data", "community_data",
+                                       "developer_data", "sparkline")}
+    url = f"{CG}/coins/{asset}?" + urlencode(fields)
+    headers = cg_headers()
+    entry = fetch(url, headers=headers)
+    if entry.get("id") != asset:
+        raise ValueError("catalogue ID mismatch")
+    mapping = entry.get("detail_platforms", {}).get("solana", {})
+    return {"source": url, "id": entry["id"], "symbol": entry.get("symbol"),
+            "mint": mapping.get("contract_address"), "decimals": mapping.get("decimal_place")}
+
+
+def cg_headers():
+    key = os.environ.get("COINGECKO_DEMO_KEY")
+    return {"x-cg-demo-api-key": key} if key else {}
+
+
+def read_chain(mints):
+    if rpc("getGenesisHash", []) != MAINNET:
+        raise ValueError("unexpected genesis hash")
+    # Pin all mint records to one batch. Bracket that batch with finalized epoch observations.
+    before = rpc("getEpochInfo", [{"commitment": "finalized"}])
+    reply = rpc("getMultipleAccounts", [mints, {"encoding": "jsonParsed", "commitment": "finalized",
+                                                 "minContextSlot": before["absoluteSlot"]}])
+    slot = reply["context"]["slot"]
+    after = rpc("getEpochInfo", [{"commitment": "finalized", "minContextSlot": slot}])
+    if before["epoch"] != after["epoch"] or not before["absoluteSlot"] <= slot <= after["absoluteSlot"]:
+        raise ValueError("epoch or slot changed inconsistently; retry")
+    if len(reply["value"]) != len(mints):
+        raise ValueError("incomplete account batch")
+    return {"source": RPC, "genesis": MAINNET, "slot": slot, "epoch": before["epoch"],
+            "before_slot": before["absoluteSlot"], "after_slot": after["absoluteSlot"],
+            "accounts": dict(zip(mints, reply["value"]))}
+
+
+def collect(grants):
+    assets = sorted({row["asset"] for row in grants})
+    mints = sorted({row["mint"] for row in grants})
+    result = {"catalog": {}, "quotes": {}, "chain": {}, "errors": {}}
+    for asset in assets:
+        try:
+            result["catalog"][asset] = catalog(asset)
+        except (KeyError, TypeError, ValueError) as error:
+            result["errors"][asset] = str(error)
+    query = urlencode({"ids": ",".join(assets), "vs_currencies": "usd", "include_last_updated_at": "true"})
+    result["quote_source"] = CG + "/simple/price?" + query
+    try:
+        quotes = fetch(result["quote_source"], headers=cg_headers())
+        for asset in assets:
+            if asset in quotes:
+                result["quotes"][asset] = {"usd": str(quotes[asset].get("usd", "")),
+                                          "asof": quotes[asset].get("last_updated_at")}
+    except (ValueError, KeyError, TypeError) as error:
+        result["errors"]["quotes"] = str(error)
+    try:
+        result["chain"] = read_chain(mints)
+    except (ValueError, KeyError, TypeError) as error:
+        result["errors"]["chain"] = str(error)
+    result["captured_at"] = int(datetime.now(timezone.utc).timestamp())
+    return result

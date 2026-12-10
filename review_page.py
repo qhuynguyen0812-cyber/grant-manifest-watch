@@ -1,0 +1,138 @@
+"""Render the audited queue as an offline HTML file."""
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from html import escape
+from pathlib import Path
+
+from grantwatch import atomic_text, changes, verify_bundle
+
+LABELS = {"WITHIN_POLICY": "Within grant policy", "MINT_MISMATCH": "Mint does not match",
+          "BELOW_USD_FLOOR": "Below USD minimum", "TOKEN_FEE_OVER_LIMIT": "Transfer fee exceeds limit",
+          "PRICE_NOT_FRESH": "Quote is stale", "CHAIN_UNAVAILABLE": "Chain evidence unavailable"}
+
+
+def h(value):
+    return escape(str(value), quote=True)
+
+
+def link(url, text):
+    return f'<a href="{h(url)}" rel="noreferrer">{h(text)}</a>'
+
+
+def field(label, value):
+    return f"<div><dt>{h(label)}</dt><dd>{h(value)}</dd></div>"
+
+
+def watch_delta(bundle, previous, previous_name):
+    old_rows = verify_bundle(previous)
+    new_rows = verify_bundle(bundle)
+    old_time = previous["evidence"]["snapshot"]["captured_at"]
+    new_time = bundle["evidence"]["snapshot"]["captured_at"]
+    if new_time <= old_time:
+        raise ValueError("previous observation must precede the current one")
+    keys, _, _ = changes({}, old_rows)
+    _, changed, removed = changes(keys, new_rows)
+    old = {row["id"]: row for row in old_rows}
+    new = {row["id"]: row for row in new_rows}
+    items = []
+    for row_id in changed:
+        before = old[row_id]["status"] if row_id in old else "ADDED"
+        current = new[row_id]
+        why = ", ".join(LABELS.get(r, r.replace("_", " ").lower()) for r in current["reasons"])
+        items.append(f"<li><b>{h(row_id)}</b> {h(before)} &rarr; {h(current['status'])} &middot; {h(why)}</li>")
+    for row_id in removed:
+        items.append(f"<li><b>{h(row_id)}</b> removed from manifest</li>")
+    delta = "<ul>" + "".join(items) + "</ul>" if items else "<p>No policy decisions changed.</p>"
+    return (f'<section class="history"><h2>Changes since the previous check</h2>{delta}'
+            f'<p>{new_time-old_time}s between observations &middot; '
+            f'{link(previous_name, "Previous evidence JSON")}</p></section>')
+
+
+def page(bundle, evidence_name, example=False, previous=None, previous_name=None, history_name=None):
+    decisions = verify_bundle(bundle)
+    snap = bundle["evidence"]["snapshot"]
+    grants = {r["id"]: r for r in bundle["evidence"]["manifest"]["grants"]}
+    at = datetime.fromtimestamp(snap["captured_at"], timezone.utc).strftime("%d %b %Y · %H:%M UTC")
+    cards = []
+    for row in sorted(decisions, key=lambda r: (r["status"] == "PASS", r["id"])):
+        g = grants[row["id"]]
+        code = row["reasons"][0]
+        token = (snap["catalog"].get(row["asset"]) or {}).get("symbol") or row["asset"]
+        token = token.upper()
+        fields = [field("Proposed mint", row["mint"]), field("CoinGecko mint", row.get("expected_mint", "Unavailable"))]
+        if "fee_tokens" in row:
+            fields += [field("Token fee / allowed", f"{row['fee_tokens']} / {g['maximum_token_fee']} {token}"),
+                       field("Recipient quantity", f"{row['net_tokens']} {token}")]
+        if "net_usd" in row:
+            fields += [field("Indicative value / minimum", f"\u0024{row['net_usd']} / \u0024{g['minimum_net_usd']}"),
+                       field("USD quote age", f"{row['quote_age_seconds']}s at capture")]
+        if row.get("extensions"):
+            fields.append(field("Mint extensions", ", ".join(row["extensions"])))
+        if "next_fee" in row:
+            fields.append(field("Scheduled fee", f"{row['next_fee']['fee_units']} base units at epoch {row['next_fee']['epoch']}"))
+        if code == "MINT_MISMATCH":
+            explanation = "The supplied address differs from the registered Solana mint."
+        elif code == "TOKEN_FEE_OVER_LIMIT":
+            explanation = f"The recipient would get {row['net_tokens']} {token} after a {row['fee_tokens']} {token} fee."
+        elif code == "BELOW_USD_FLOOR":
+            explanation = f"The indicative value is \u0024{row['net_usd']}. The grant requires at least \u0024{g['minimum_net_usd']}."
+        elif code == "WITHIN_POLICY":
+            explanation = f"The supplied mint matches. The token fee and indicative USD value meet this grant's limits."
+        else:
+            explanation = "Check the evidence or refresh the observation before releasing this row."
+        sources = link("https://www.coingecko.com/en/coins/"+row["asset"], "CoinGecko asset") + " · " + link(
+            "https://explorer.solana.com/address/"+row["mint"], "Solana mint")
+        cards.append(f'''<details class="row {h(row['status'].lower())}" data-status="{h(row['status'])}">
+<summary><span class="pill">{h(row['status'])}</span>
+<span class="identity"><b>{h(row['id'])}</b><small>{h(LABELS.get(code, code.replace('_',' ').title()))}</small></span>
+<span class="amount">{h(g['tokens'])} {h(token)}</span><span class="toggle" aria-hidden="true">+</span></summary>
+<div class="evidence"><p>{h(explanation)}</p><dl>{''.join(fields)}</dl><div class="links">{sources}</div></div></details>''')
+    metrics = "".join(f'<div class="metric {s.lower()}"><b>{sum(r["status"]==s for r in decisions)}</b><span>{title}</span></div>'
+                      for s, title in (("HOLD","Hold"),("REVIEW","Needs review"),("PASS","Within policy")))
+    css = Path(__file__).with_name("report.css").read_text(encoding="utf-8")
+    slot = snap["chain"].get("slot")
+    epoch = snap["chain"].get("epoch")
+    slot_label = link("https://explorer.solana.com/block/"+str(slot), f"Finalized slot {slot:,}") if slot else "Chain evidence unavailable"
+    fixture = "<p class='note'>Example award amounts and policy limits. Market and mint observations were captured live.</p>" if example else ""
+    errors = "".join(f"<li>{h(source)} · {h(message)}</li>" for source, message in snap.get("errors",{}).items())
+    if errors:
+        errors = "<aside><strong>Unavailable sources</strong><ul>"+errors+"</ul></aside>"
+    delta = watch_delta(bundle, previous, previous_name) if previous is not None else ""
+    history_link = link(history_name, "Watch history") if history_name else ""
+    return f'''<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>Grant Manifest Watch · Review queue</title><style>{css}</style>
+<header><div class="brand"><i aria-hidden="true"></i> Grant Manifest Watch</div><span class="network">Solana mainnet</span></header>
+<main><section class="head"><div><h1>Grant review queue</h1><p class="stamp">{h(at)} &nbsp; / &nbsp; {slot_label}</p></div>
+<div class="actions">{history_link}<a class="download" download href="{h(evidence_name)}">Evidence JSON ↓</a></div></section>
+{fixture}<section class="metrics" aria-label="Policy decisions">{metrics}</section>{delta}{errors}
+<div class="subhead"><h2>Proposed grants</h2><div class="filters" aria-label="Filter grants">
+<button aria-pressed="true" data-filter="all">All</button><button aria-pressed="false" data-filter="attention">Needs attention</button>
+</div></div><section class="rows">{''.join(cards)}</section><p id="empty" hidden>Every row is within policy.</p>
+<footer>Market data by {link("https://www.coingecko.com/en/api","CoinGecko")}. Epoch {h(epoch or '—')}.
+Each decision applies to this observation. Recipient account state, rent, and transaction fees are outside this check.
+<code>SHA-256 {h(bundle['sha256'])}</code></footer></main>
+<script>document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{{let visible=0;
+for(const row of document.querySelectorAll('[data-status]')){{row.hidden=b.dataset.filter==='attention' && row.dataset.status==='PASS'; if(!row.hidden)visible++;}}
+for(const other of document.querySelectorAll('[data-filter]'))other.setAttribute('aria-pressed',String(b===other));
+document.getElementById('empty').hidden=visible!==0;}});</script></html>'''
+
+
+if __name__ == "__main__":
+    import argparse
+    import json
+    import os
+    from urllib.parse import quote
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("bundle", type=Path)
+    p.add_argument("output", type=Path)
+    p.add_argument("--example", action="store_true")
+    p.add_argument("--previous", type=Path, help="earlier bundle from the same watch run")
+    p.add_argument("--history-page", type=Path, help="link to a separately rendered watch history")
+    args = p.parse_args()
+    def relative(path):
+        return quote(Path(os.path.relpath(path.resolve(), args.output.resolve().parent)).as_posix())
+    previous = json.loads(args.previous.read_bytes()) if args.previous else None
+    atomic_text(args.output, page(json.loads(args.bundle.read_bytes()), relative(args.bundle), args.example,
+                                  previous, relative(args.previous) if previous else None,
+                                  relative(args.history_page) if args.history_page else None))

@@ -1,2 +1,61 @@
-# grant-manifest-watch
-Preflight Solana grant manifests against CoinGecko mint mappings, fresh USD quotes and Token-2022 transfer fees.
+# Grant Manifest Watch
+
+A grant organizer can promise a minimum dollar amount or a fee-free award and still send the wrong mint or too few tokens. Grant Manifest Watch checks a proposed batch against those promises before the organizer prepares a transfer. A watch run refreshes public evidence, recomputes each row and writes a queue of decisions that changed.
+
+[Open the review queue](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/) · [Compare two recorded checks](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/history.html)
+
+## Try it offline
+
+Use Python 3.10 or newer. The agent uses the Python standard library. Clone the repository and run these commands from its root.
+
+```sh
+python grantwatch.py replay demo/observation.json
+python grantwatch.py replay demo/round-two.json
+python -m unittest -v
+```
+
+Open `demo/index.html` directly in a browser. Choose **Needs attention** and expand **zero-fee-award**. At finalized slot 479889813 the BERN mint charged 269 basis points. A proposed 1,000 BERN award with a zero-fee allowance would deliver 973.1 BERN. Open **Watch history** to see what changed when the price endpoint returned HTTP 429 in a separate, two-round run. The missing quotes moved two rows to review. The wrong-mint and excessive-fee rows stayed on hold.
+
+The four proposed amounts and policy limits are examples. The mint mappings, chain records, quotes and source error in the three evidence files were observed on the public APIs. No awards were sent in this demo.
+
+![Review queue for four proposed grants](output/playwright/queue.png)
+
+![Fee evidence for the BERN grant](output/playwright/fee.png)
+
+![Policy changes across two actual observations](output/playwright/history.png)
+
+## Run the agent on a manifest
+
+Copy `examples/review.json`. Give each row a unique ID, a CoinGecko asset ID, the proposed Solana mint, the gross token amount, the minimum acceptable net USD value and the maximum acceptable fee in tokens. Use decimal strings for amounts. A manifest can contain 1 to 50 rows. The program reads your manifest again before each round.
+
+```sh
+python grantwatch.py check examples/review.json
+python grantwatch.py watch examples/review.json --rounds 3 --interval 90
+```
+
+Public API access works without a key, subject to rate limits. If you have a CoinGecko Demo API key, set the optional environment variable documented in [.env.example](.env.example) in the launching shell. The CLI reads the process environment. Longer intervals reduce repeated requests.
+
+Each run gets its own directory under `runs/`. Open `queue.json` for the current hold, review and pass lists, changed IDs, removed IDs and the filename of the underlying bundle. The first check lists all grants as changed. Later checks surface changes to policy decisions and fee evidence. Small price fluctuations that keep a decision the same are available in the bundle.
+
+Use either command below to build a portable HTML report. Keep the JSON files beside the report or preserve their relative paths.
+
+```sh
+python review_page.py demo/observation.json review.html --example
+python review_page.py demo/round-two.json history.html --previous demo/round-one.json --example
+```
+
+## How CoinGecko API is used
+
+The agent looks up each manifest asset with the CoinGecko coin-details endpoint. It takes the Solana contract address and decimals from the platform mapping. A single simple-price request retrieves USD observations and their update timestamps for all unique assets. A stale quote (over five minutes), a future quote or an unavailable mapping sends a row to review. The evidence bundle includes the source URLs and the timestamp used for each decision. [CoinGecko API](https://www.coingecko.com/en/api)
+
+## How Solana is used
+
+The agent checks the RPC genesis hash and reads the proposed mints in one finalized account batch, bracketed by two epoch reads. It checks the owning token program, initialization, decimals and relevant extensions. For a Token-2022 transfer fee it picks the schedule active at the observed epoch, rounds up in integer base units and applies the mint's maximum fee. The net quantity determines the indicative USD value. A configured transfer hook or an unrecognized extension requires review.
+
+A pass means the observed mint, nominal transfer fee and price satisfy the row's stated limits. A later price or epoch can change that decision. Recipient token-account state, account creation costs, transaction fees, liquidity and execution are outside this check. The agent performs only public reads and requires no wallet.
+
+## Reproduce a decision
+
+Each JSON bundle includes the manifest, observation, decisions and a SHA-256 fingerprint of its evidence. Offline replay checks the fingerprint and independently recomputes each decision. The fingerprint detects changes relative to the published bundle. It does not authenticate a third-party RPC response. The published examples can be checked against the fixed repository revision.
+
+This project was built in December 2026 with AI assistance. Policy decisions during operation are deterministic.
