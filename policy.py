@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import re
 from decimal import Decimal, InvalidOperation, localcontext
+from fractions import Fraction
+from math import ceil
 
 from sources import MAINNET, mint_address
 
@@ -64,7 +66,7 @@ def base_units(value, decimals):
     return units
 
 
-def fee_at(config, epoch, gross):
+def fee_schedule(config, epoch):
     older, newer = config["olderTransferFee"], config["newerTransferFee"]
     first = integer(older["epoch"], MAX_U64)
     second = integer(newer["epoch"], MAX_U64)
@@ -72,8 +74,51 @@ def fee_at(config, epoch, gross):
         raise ValueError("invalid fee schedule order")
     rates = [(integer(term["transferFeeBasisPoints"], 10000), integer(term["maximumFee"], MAX_U64))
              for term in (older, newer)]
-    rate, cap = rates[int(epoch >= second)]
-    return min(cap, (gross * rate + 9999) // 10000), second
+    return (*rates[int(epoch >= second)], second)
+
+
+def fee_at(config, epoch, gross):
+    rate, cap, second = fee_schedule(config, epoch)
+    return transfer_fee_units(gross, rate, cap), second
+
+
+def transfer_fee_units(gross, rate, cap):
+    return min(cap, (gross * rate + 9999) // 10000)
+
+
+def minimum_gross_units(net, rate, cap):
+    # After the fee cap, net is gross - cap. Without the cap it is
+    # floor(gross * (10000-rate) / 10000). Either branch can meet the floor.
+    gross = net + cap
+    if rate < 10000:
+        gross = min(gross, ceil(Fraction(net * 10000, 10000 - rate)))
+    return gross
+
+
+def floor_adjustment(grant, decision, snapshot):
+    """Minimum passing gross and increase at the verified observation, or None."""
+    if decision["reasons"] != ["BELOW_USD_FLOOR"]:
+        return None
+    decimals = decision["decimals"]
+    scale = 10 ** decimals
+    price = Fraction(decision["quote_usd"])
+    target = ceil(Fraction(grant["minimum_net_usd"]) * scale / price)
+    info = snapshot["chain"]["accounts"][grant["mint"]]["data"]["parsed"]["info"]
+    rate = cap = 0
+    for extension in info.get("extensions", []):
+        if extension["extension"] == "transferFeeConfig":
+            rate, cap, _ = fee_schedule(extension["state"], decision["epoch"])
+    gross = minimum_gross_units(target, rate, cap)
+    # A manifest quantity can have at most 98 places after "0.".
+    quantum = 10 ** max(0, decimals - 98)
+    gross = (gross + quantum - 1) // quantum * quantum
+    fee = transfer_fee_units(gross, rate, cap)
+    if gross > MAX_U64 or fee > Fraction(grant["maximum_token_fee"]) * scale:
+        return None
+    current = int(decision["gross_units"])
+    with localcontext() as ctx:
+        ctx.prec = 40
+        return tuple(format(Decimal(n).scaleb(-decimals).normalize(), "f") for n in (gross, gross - current))
 
 
 def inspect(row, snapshot):

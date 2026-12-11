@@ -63,6 +63,37 @@ class GrantTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             policy.fee_at({"olderTransferFee":{"epoch":5},"newerTransferFee":{"epoch":2}},1,1)
 
+    def test_minimum_gross_matches_independent_enumeration(self):
+        from fractions import Fraction
+        from math import ceil
+        for rate in (0, 1, 269, 1000, 5000, 9999, 10000):
+            for cap in (0, 1, 3, 8, 25):
+                for net in range(1, 21):
+                    expected = next(g for g in range(net, net + cap + 1)
+                                    if g - min(cap, ceil(Fraction(g * rate, 10000))) >= net)
+                    self.assertEqual(policy.minimum_gross_units(net, rate, cap), expected)
+
+    def test_floor_adjustment_matches_a_full_policy_recheck(self):
+        from decimal import Decimal
+        from review_page import page
+        html = page(self.bundle, "observation.json")
+        self.assertIn("<dd>55 PYUSD</dd>", html)
+        self.assertIn("<dd>5 PYUSD</dd>", html)
+        self.assertEqual(html.count("Minimum gross at the recorded quote"), 1)
+        self.bern.update(minimum_net_usd="1", maximum_token_fee="100")
+        before = policy.inspect(self.bern, self.snapshot)
+        gross, increase = policy.floor_adjustment(self.bern, before, self.snapshot)
+        self.assertEqual(Decimal(gross) - Decimal(increase), Decimal(self.bern["tokens"]))
+        at_floor = policy.inspect(dict(self.bern, tokens=gross), self.snapshot)
+        one_unit_less = str(Decimal(gross) - Decimal("0.00001"))
+        below = policy.inspect(dict(self.bern, tokens=one_unit_less), self.snapshot)
+        self.assertEqual(at_floor["status"], "PASS")
+        self.assertEqual(below["reasons"], ["BELOW_USD_FLOOR"])
+        self.bern["maximum_token_fee"] = before["fee_tokens"]
+        self.assertIsNone(policy.floor_adjustment(self.bern, policy.inspect(self.bern, self.snapshot), self.snapshot))
+        self.floor["minimum_net_usd"] = str(2**64)
+        self.assertIsNone(policy.floor_adjustment(self.floor, policy.inspect(self.floor, self.snapshot), self.snapshot))
+
     def test_zero_or_stale_price_never_passes(self):
         q = self.snapshot["quotes"]["usd-coin"]
         for age, price in [(301,"1"),(-1,"1"),(0,"0"),(0,"NaN"),(0,"Infinity")]:

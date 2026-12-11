@@ -18,6 +18,8 @@ Open `demo/index.html` directly in a browser. Choose **Needs attention** and exp
 
 The four proposed amounts and policy limits are examples. The mint mappings, chain records, quotes and source error in the three evidence files were observed on the public APIs. No awards were sent in this demo.
 
+Expand **usd-floor** to see how much the proposal falls short. At the recorded price of $1 per PYUSD, a 50 PYUSD proposal needs another 5 PYUSD to meet its $55 floor. The report computes the smallest gross quantity that would pass using the observed price, active fee schedule, mint precision and the grant's fee limit. If the required quantity exceeds those limits, the report says so. A later payout needs a fresh check.
+
 ![Review queue for four proposed grants](output/playwright/queue.png)
 
 ![Fee evidence for the BERN grant](output/playwright/fee.png)

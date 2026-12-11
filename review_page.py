@@ -6,7 +6,7 @@ from html import escape
 from pathlib import Path
 
 from grantwatch import AWARD_TERMS, atomic_text, changes, verify_bundle
-from policy import amount
+from policy import amount, floor_adjustment
 
 LABELS = {"WITHIN_POLICY": "Within grant policy", "MINT_MISMATCH": "Mint does not match",
           "BELOW_USD_FLOOR": "Below USD minimum", "TOKEN_FEE_OVER_LIMIT": "Transfer fee exceeds limit",
@@ -92,6 +92,13 @@ def page(bundle, evidence_name, example=False, previous=None, previous_name=None
             explanation = f"The recipient would get {row['net_tokens']} {token} after a {row['fee_tokens']} {token} fee."
         elif code == "BELOW_USD_FLOOR":
             explanation = f"The indicative value is \u0024{row['net_usd']}. The grant requires at least \u0024{g['minimum_net_usd']}."
+            adjustment = floor_adjustment(g, row, snap)
+            if adjustment is None:
+                fields.append(field("At the recorded quote", "No representable quantity meets both the USD minimum and the token fee limit."))
+            else:
+                gross, increase = adjustment
+                fields.extend((field("Minimum gross at the recorded quote", f"{gross} {token}"),
+                               field("Increase over proposal", f"{increase} {token}")))
         elif code == "WITHIN_POLICY":
             explanation = f"The supplied mint matches. The token fee and indicative USD value meet this grant's limits."
         else:
