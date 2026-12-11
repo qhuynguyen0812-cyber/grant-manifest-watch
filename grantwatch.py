@@ -10,7 +10,7 @@ import tempfile
 import time
 from datetime import datetime, timezone
 
-from policy import check_manifest, inspect
+from policy import amount, check_manifest, inspect
 from sources import collect
 
 
@@ -71,10 +71,19 @@ def report(bundle):
     return "\n".join(lines)
 
 
-def changes(previous, current):
+AWARD_TERMS = {
+    "tokens": "Proposed quantity (tokens)",
+    "minimum_net_usd": "Minimum net value (USD)",
+    "maximum_token_fee": "Maximum fee (tokens)",
+}
+
+
+def changes(previous, current, grants=()):
+    terms = {g["id"]: tuple(amount(g[name]) for name in AWARD_TERMS) for g in grants}
+
     def key(row):
         return (row["status"], tuple(row["reasons"]), row["asset"], row["mint"], row.get("expected_mint"), row.get("fee_units"),
-                row.get("net_tokens"), row.get("next_fee"), tuple(row.get("notes", [])))
+                row.get("net_tokens"), row.get("next_fee"), tuple(row.get("notes", [])), terms.get(row["id"]))
     updated = {r["id"]: key(r) for r in current}
     changed = [i for i in updated if i not in previous or previous[i] != updated[i]]
     removed = sorted(previous.keys() - updated.keys())
@@ -97,7 +106,7 @@ def run(manifest_path, output, rounds, interval):
         rows = evaluate(manifest, snapshot)
         bundle = {"schema": 1, "sha256": digest(evidence), "evidence": evidence, "decisions": rows}
         verify_bundle(bundle)
-        previous, changed, removed = changes(previous, rows)
+        previous, changed, removed = changes(previous, rows, grants)
         target = run_dir / f"{i+1:04d}-{bundle['sha256'][:16]}.json"
         atomic_text(target, json.dumps(bundle, indent=2, default=str) + "\n")
         # Each page links to immutable evidence, even while the next round is running.

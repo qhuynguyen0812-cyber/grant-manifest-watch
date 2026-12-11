@@ -5,7 +5,8 @@ from datetime import datetime, timezone
 from html import escape
 from pathlib import Path
 
-from grantwatch import atomic_text, changes, verify_bundle
+from grantwatch import AWARD_TERMS, atomic_text, changes, verify_bundle
+from policy import amount
 
 LABELS = {"WITHIN_POLICY": "Within grant policy", "MINT_MISMATCH": "Mint does not match",
           "BELOW_USD_FLOOR": "Below USD minimum", "TOKEN_FEE_OVER_LIMIT": "Transfer fee exceeds limit",
@@ -31,8 +32,10 @@ def watch_delta(bundle, previous, previous_name):
     new_time = bundle["evidence"]["snapshot"]["captured_at"]
     if new_time <= old_time:
         raise ValueError("previous observation must precede the current one")
-    keys, _, _ = changes({}, old_rows)
-    _, changed, removed = changes(keys, new_rows)
+    old_grants = {g["id"]: g for g in previous["evidence"]["manifest"]["grants"]}
+    new_grants = {g["id"]: g for g in bundle["evidence"]["manifest"]["grants"]}
+    keys, _, _ = changes({}, old_rows, old_grants.values())
+    _, changed, removed = changes(keys, new_rows, new_grants.values())
     old = {row["id"]: row for row in old_rows}
     new = {row["id"]: row for row in new_rows}
     items = []
@@ -40,12 +43,18 @@ def watch_delta(bundle, previous, previous_name):
         before = old[row_id]["status"] if row_id in old else "ADDED"
         current = new[row_id]
         why = ", ".join(LABELS.get(r, r.replace("_", " ").lower()) for r in current["reasons"])
-        details = ""
+        fields = []
         prior = old.get(row_id, {})
         if (prior.get("asset") == current["asset"] and prior.get("expected_mint")
                 and current.get("expected_mint") and prior["expected_mint"] != current["expected_mint"]):
-            details = ("<dl>" + field("Previous CoinGecko mint", prior["expected_mint"])
-                       + field("Current CoinGecko mint", current["expected_mint"]) + "</dl>")
+            fields.extend((field("Previous CoinGecko mint", prior["expected_mint"]),
+                           field("Current CoinGecko mint", current["expected_mint"])))
+        if row_id in old_grants:
+            before_terms, after_terms = old_grants[row_id], new_grants[row_id]
+            for name, label in AWARD_TERMS.items():
+                if amount(before_terms[name]) != amount(after_terms[name]):
+                    fields.append(field(label, f"{before_terms[name]} → {after_terms[name]}"))
+        details = "<dl>" + "".join(fields) + "</dl>" if fields else ""
         items.append(f"<li><b>{h(row_id)}</b> {h(before)} &rarr; {h(current['status'])} &middot; {h(why)}{details}</li>")
     for row_id in removed:
         items.append(f"<li><b>{h(row_id)}</b> removed from manifest</li>")

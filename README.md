@@ -37,7 +37,7 @@ For the hackathon's complimentary Analyst plan, set `COINGECKO_PRO_KEY` in the l
 
 The command prints the path to a local `index.html`. Open it to review the grants and download the evidence for that round. During a watch, refresh the same page after the next check to see which grants changed and open both sets of evidence. The files stay in a separate directory under `runs/` for each run.
 
-For machine-readable results, open `queue.json` for the hold, review and pass lists, changed IDs, removed IDs and the underlying bundle filename. The first check lists all grants as changed. Later checks flag changes in decisions, fees and registered mints. If CoinGecko changes an asset's Solana address, the history report shows the previous and current addresses even when the grant stays on hold. Small price fluctuations that keep a decision the same are available in the bundle.
+For machine-readable results, open `queue.json` for the hold, review and pass lists, changed IDs, removed IDs and the underlying bundle filename. The first check lists all grants as changed. Later checks flag changes in decisions, fees and registered mints. If an organizer edits the proposed quantity, minimum USD value or fee limit, the history report shows the old and new amounts even when the verdict stays the same. If CoinGecko changes an asset's Solana address, the report shows both addresses. Small price fluctuations that keep a decision the same are available in the bundle.
 
 Use either command below to build a portable HTML report. Keep the JSON files beside the report or preserve their relative paths.
 

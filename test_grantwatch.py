@@ -247,6 +247,36 @@ class GrantTest(unittest.TestCase):
         self.assertIn(f"<dt>Previous CoinGecko mint</dt><dd>{old_mint}</dd>", history)
         self.assertIn(f"<dt>Current CoinGecko mint</dt><dd>{new_mint}</dd>", history)
 
+    def test_watch_shows_changed_award_terms_even_when_verdicts_stay_the_same(self):
+        snapshots = [copy.deepcopy(self.snapshot) for _ in range(2)]
+        snapshots[1]["captured_at"] += 1
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = root / "grants.json"
+            manifest = {"grants": self.grants}
+            path.write_text(json.dumps(manifest), encoding="utf-8")
+
+            def edit_manifest(_interval):
+                self.travel.update(minimum_net_usd="0", maximum_token_fee="1")
+                # The wrong mint is held before its token quantity is evaluated.
+                self.wrong["tokens"] = "17"
+                self.floor["tokens"] += ".00"
+                path.write_text(json.dumps({"grants": list(reversed(self.grants))}), encoding="utf-8")
+
+            with patch("grantwatch.collect", side_effect=snapshots), \
+                 patch("grantwatch.time.sleep", side_effect=edit_manifest), redirect_stdout(StringIO()):
+                grantwatch.run(path, root, 2, 60)
+            queue_path, = root.glob("review-*/queue.json")
+            queue = json.loads(queue_path.read_bytes())
+            self.assertCountEqual(queue["changed"], [self.travel["id"], self.wrong["id"]])
+            self.assertFalse(queue["removed"])
+            html = queue_path.with_name("index.html").read_text(encoding="utf-8")
+            self.assertIn(f"<b>{self.travel['id']}</b> PASS &rarr; PASS", html)
+            self.assertIn(f"<b>{self.wrong['id']}</b> HOLD &rarr; HOLD", html)
+            self.assertIn("<dt>Minimum net value (USD)</dt><dd>48 → 0</dd>", html)
+            self.assertIn("<dt>Maximum fee (tokens)</dt><dd>0 → 1</dd>", html)
+            self.assertIn("<dt>Proposed quantity (tokens)</dt>", html)
+
     def test_changed_queue_only_flags_decision_changes(self):
         rows = grantwatch.verify_bundle(self.bundle)
         prev,changed,removed=grantwatch.changes({},rows)
