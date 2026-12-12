@@ -6,6 +6,12 @@ A grant organizer can promise a minimum dollar amount or a fee-free award and st
 
 **Would a 1,000 BERN award arrive in full?** The recorded fee leaves 973.1 BERN, so the agent holds the example grant. [Check the fee against real transfers](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/#fee-check) in two mainnet transactions. The same rule accounted for all six balance changes across four transfers, including an account that forwarded everything. These transactions were selected after settlement to check the arithmetic.
 
+## What if the agent cannot verify a mint?
+
+[Replay four consecutive checks](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/watch/timeline.html) from a second run on December 12. The same four example grants ran unattended for 4 minutes and 55 seconds between first and last observations. On check 2, the CoinGecko lookup for BERN failed. The agent stopped relying on the previous mapping and marked the grant for review. Check 3 confirmed the mint again and restored the hold for a 26.9 BERN fee. Check 4 produced no new alert. The other three decisions stayed steady.
+
+Run `python timeline.py demo/watch --example` to regenerate the timeline from all 16 decisions. For your own watch run, use `python timeline.py runs/review-YOUR_DIRECTORY` and open `timeline.html` in that directory. Keep each run separate. The tool checks file sequence, observation times, evidence fingerprints and replayed decisions before writing the report. A missing last observation cannot be detected without an external record of the expected count. This short run shows one observed interruption and recovery. It does not estimate uptime.
+
 ## Try it offline
 
 Use Python 3.10 or newer. The agent uses the Python standard library. Clone the repository and run these commands from its root.
@@ -54,7 +60,7 @@ Use either command below to build a portable HTML report. Keep the JSON files be
 ```sh
 python review_page.py demo/observation.json review.html --example
 # Rebuild the published example with its separate, recorded fee check
-python review_page.py demo/observation.json demo/index.html --example --history-page demo/history.html --bern-check demo/bern-settlement.json
+python review_page.py demo/observation.json demo/index.html --example --history-page demo/history.html --bern-check demo/bern-settlement.json --timeline-page demo/watch/timeline.html
 python review_page.py demo/round-two.json history.html --previous demo/round-one.json --example
 ```
 

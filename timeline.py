@@ -1,0 +1,128 @@
+"""Replay one local watch directory and produce an offline audit trail."""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+from datetime import datetime, timezone
+from pathlib import Path
+
+from grantwatch import atomic_text, changes, verify_bundle
+from review_page import LABELS, h, link
+
+
+def replay(folder):
+    """Require consecutive filenames from a single run and verify every decision."""
+    paths = sorted((p for p in folder.glob("*.json") if p.name != "queue.json"),
+                   key=lambda p: (len(p.name), p.name))
+    if not paths:
+        raise ValueError("no watch observations")
+    last = None
+    previous = {}
+    observations = []
+    for i, path in enumerate(paths, 1):
+        if path.is_symlink() or not re.fullmatch(r"[0-9]{4,}-[0-9a-f]{16}\.json", path.name):
+            raise ValueError("unexpected evidence filename")
+        bundle = json.loads(path.read_bytes())
+        rows = verify_bundle(bundle)
+        if path.name != f"{i:04d}-{bundle['sha256'][:16]}.json":
+            raise ValueError("missing, misplaced or renamed observation")
+        snapshot = bundle["evidence"]["snapshot"]
+        stamp = snapshot["captured_at"]
+        if type(stamp) is not int or (last is not None and stamp <= last):
+            raise ValueError("observations must advance in time")
+        last = stamp
+        terms = bundle["evidence"]["manifest"]["grants"]
+        previous, changed, removed = changes(previous, rows, terms)
+        observations.append(dict(file=path.name, stamp=stamp, slot=snapshot["chain"].get("slot"),
+                                 rows={r["id"]: r for r in rows}, errors=snapshot.get("errors", {}),
+                                 changed=changed if i > 1 else [], removed=removed))
+    return observations
+
+
+def time_label(stamp):
+    return datetime.fromtimestamp(stamp, timezone.utc).strftime("%d %b %Y · %H:%M:%S")
+
+
+def render(records, *, example=False):
+    ids = list(dict.fromkeys(key for o in records for key in o["rows"]))
+    touched = {key for o in records for key in o["changed"] + o["removed"]}
+    decisions = sum(len(o["rows"]) for o in records)
+    issue_count = sum(bool(o["errors"]) for o in records)
+    source_label = "Check with source errors" if issue_count == 1 else "Checks with source errors"
+    cards = []
+    for key in sorted(ids, key=lambda k: k not in touched):
+        steps = []
+        transitions = []
+        for i, o in enumerate(records, 1):
+            row = o["rows"].get(key)
+            status, reason, value = "ABSENT", "Outside this manifest", ""
+            if row:
+                status = row["status"]
+                code = row["reasons"][0]
+                reason = LABELS.get(code, code.replace("_", " ").capitalize())
+                if code == "CATALOG_UNAVAILABLE":
+                    reason = "Mint lookup unavailable"
+                if "net_tokens" in row:
+                    value = f'{row["net_tokens"]} {row["asset"]} net'
+                    if "net_usd" in row:
+                        value += f' · ${row["net_usd"]}'
+                    elif row["fee_units"] != "0":
+                        value += f' · {row["fee_tokens"]} fee'
+            if i > 1 and (key in o["changed"] or key in o["removed"]):
+                prior = records[i-2]["rows"].get(key, {}).get("status", "ABSENT")
+                transitions.append(f"Check {i} · {prior} → {status}")
+            steps.append(f'<li class="{status.lower()}"><a href="#check-{i}">Check {i}</a>'
+                         f'<b class="pill">{status}</b><span>{h(reason)}</span><small>{h(value)}</small></li>')
+        label = "Changed" if key in touched else "Steady" if len(records) > 1 else "First check"
+        summary = f'<p class="changes">{h("  /  ".join(transitions))}</p>' if transitions else ""
+        cards.append(f'<article><h3>{h(key)} <small>{label}</small></h3>{summary}<ol>{"".join(steps)}</ol></article>')
+    evidence = []
+    for i, o in enumerate(records, 1):
+        slot = o["slot"]
+        block = link(f"https://explorer.solana.com/block/{slot}", f"Slot {slot:,}") if type(slot) is int else "No chain record"
+        issues = " · ".join(f"{k} — {v}" for k, v in o["errors"].items()) or "No source errors recorded"
+        evidence.append(f'<section id="check-{i}"><h3>Check {i} · {time_label(o["stamp"])} UTC</h3>'
+                        f'<p>{h(issues)}</p>{block} · {link(o["file"], "Evidence JSON")}</section>')
+    intro = ('<a href="../index.html">← Review queue</a>'
+             '<p>Example grants checked against public data. No payments were sent.</p>') if example else ""
+    css = Path(__file__).with_name("report.css").read_text(encoding="utf-8")
+    return f"""<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>Watch replay · Grant Manifest Watch</title>
+<style>{css}
+main{{max-width:1060px;overflow-wrap:anywhere}}p{{line-height:1.5}}h2{{font-size:20px;margin:32px 0 12px}}
+h3{{font-size:16px;margin:0}}.changes{{font-size:13px;color:#305f54;margin:12px 0}}h3 small{{float:right;color:#475f57;font-weight:400}}
+.head h1{{margin-top:16px}}.metric b{{white-space:nowrap}}.metrics{{margin:20px 0}}
+article,section[id]{{border:1px solid #cbd5cd;background:white;padding:18px 20px;border-radius:12px;margin:12px 0}}
+ol{{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:12px;list-style:none;padding:0;margin:18px 0 0}}
+li{{display:grid;align-content:start;justify-items:start;gap:8px;font-size:14px;line-height:1.4;border-left:3px solid #eee;padding-left:12px}}
+li.review{{border-color:#d5a03c}}li.pass{{border-color:#51a383}}li.hold{{border-color:#d77c55}}
+li small{{font:12px/1.45 Consolas,monospace;color:#435c57}}section[id]{{font-size:14px;scroll-margin:20px}}
+section:target{{outline:3px solid #2b7b68}}section p{{margin:7px 0}}
+@media(max-width:540px){{article,section[id]{{padding:14px}}li{{grid-template-columns:1fr auto}}li span,li small{{grid-column:1/-1}}
+ol{{grid-template-columns:1fr}}.metric b{{font-size:25px}}}}
+</style>
+<header><div class="brand"><i aria-hidden="true"></i> Grant Manifest Watch</div><span class="network">Offline replay</span></header>
+<main>{intro}<div class="head"><h1>What changed between checks?</h1></div>
+<p class="stamp">{time_label(records[0]["stamp"])} to {time_label(records[-1]["stamp"])} UTC</p>
+<div class="metrics"><div class="metric"><b>{len(records)}</b><span>Checks</span></div>
+<div class="metric"><b>{decisions}</b><span>Decisions replayed</span></div>
+<div class="metric review"><b>{issue_count}</b><span>{source_label}</span></div></div>
+<p>Hold blocks a proposal. Review pauses it until the evidence is sufficient. A pass applies only to that check.</p>
+<h2>Grant history</h2><p class="note">Changed grants appear first. Select a check to inspect its source file.</p>
+{"".join(cards)}
+<h2>Evidence for each check</h2>{"".join(evidence)}
+<footer>Market data by {link("https://www.coingecko.com/en/api","CoinGecko")}. 
+This report replays the supplied records. It checks decisions and fingerprints. It cannot authenticate sources or detect a missing final check.
+Small price changes that leave the decision unchanged are visible in the evidence.</footer></main></html>"""
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("folder", type=Path)
+    parser.add_argument("--example", action="store_true", help="link to the demo queue one level up")
+    args = parser.parse_args()
+    target = args.folder / "timeline.html"
+    atomic_text(target, render(replay(args.folder), example=args.example))
+    print(target)

@@ -1,0 +1,338 @@
+{
+  "schema": 1,
+  "sha256": "300990b701df822324ecbcdfad13f370b00387bd58a00dd709ddb9c0f33c76a0",
+  "evidence": {
+    "manifest": {
+      "grants": [
+        {
+          "id": "travel-grant",
+          "asset": "usd-coin",
+          "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "tokens": "50",
+          "minimum_net_usd": "48",
+          "maximum_token_fee": "0"
+        },
+        {
+          "id": "copied-mint",
+          "asset": "usd-coin",
+          "mint": "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo",
+          "tokens": "50",
+          "minimum_net_usd": "48",
+          "maximum_token_fee": "0"
+        },
+        {
+          "id": "usd-floor",
+          "asset": "paypal-usd",
+          "mint": "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo",
+          "tokens": "50",
+          "minimum_net_usd": "55",
+          "maximum_token_fee": "0"
+        },
+        {
+          "id": "zero-fee-award",
+          "asset": "bonkearn",
+          "mint": "CKfatsPMUf8SkiURsDXs7eK6GWb4Jsd6UDbs7twMCWxo",
+          "tokens": "1000",
+          "minimum_net_usd": "0",
+          "maximum_token_fee": "0"
+        }
+      ]
+    },
+    "snapshot": {
+      "catalog": {
+        "bonkearn": {
+          "source": "https://api.coingecko.com/api/v3/coins/bonkearn?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false&sparkline=false",
+          "id": "bonkearn",
+          "symbol": "bern",
+          "mint": "CKfatsPMUf8SkiURsDXs7eK6GWb4Jsd6UDbs7twMCWxo",
+          "decimals": 5
+        },
+        "paypal-usd": {
+          "source": "https://api.coingecko.com/api/v3/coins/paypal-usd?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false&sparkline=false",
+          "id": "paypal-usd",
+          "symbol": "pyusd",
+          "mint": "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo",
+          "decimals": 6
+        },
+        "usd-coin": {
+          "source": "https://api.coingecko.com/api/v3/coins/usd-coin?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false&sparkline=false",
+          "id": "usd-coin",
+          "symbol": "usdc",
+          "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "decimals": 6
+        }
+      },
+      "quotes": {
+        "bonkearn": {
+          "usd": "0.00063183",
+          "asof": 1797093260
+        },
+        "paypal-usd": {
+          "usd": "1.0",
+          "asof": 1797093260
+        },
+        "usd-coin": {
+          "usd": "0.99989",
+          "asof": 1797093250
+        }
+      },
+      "chain": {
+        "source": "https://api.mainnet-beta.solana.com",
+        "genesis": "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d",
+        "slot": 480674129,
+        "epoch": 1112,
+        "before_slot": 480674128,
+        "after_slot": 480674132,
+        "accounts": {
+          "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo": {
+            "data": {
+              "parsed": {
+                "info": {
+                  "decimals": 6,
+                  "extensions": [
+                    {
+                      "extension": "mintCloseAuthority",
+                      "state": {
+                        "closeAuthority": "2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk"
+                      }
+                    },
+                    {
+                      "extension": "permanentDelegate",
+                      "state": {
+                        "delegate": "2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk"
+                      }
+                    },
+                    {
+                      "extension": "transferFeeConfig",
+                      "state": {
+                        "newerTransferFee": {
+                          "epoch": 605,
+                          "maximumFee": 0,
+                          "transferFeeBasisPoints": 0
+                        },
+                        "olderTransferFee": {
+                          "epoch": 605,
+                          "maximumFee": 0,
+                          "transferFeeBasisPoints": 0
+                        },
+                        "transferFeeConfigAuthority": "2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk",
+                        "withdrawWithheldAuthority": "2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk",
+                        "withheldAmount": 0
+                      }
+                    },
+                    {
+                      "extension": "confidentialTransferMint",
+                      "state": {
+                        "auditorElgamalPubkey": null,
+                        "authority": "2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk",
+                        "autoApproveNewAccounts": false
+                      }
+                    },
+                    {
+                      "extension": "confidentialTransferFeeConfig",
+                      "state": {
+                        "authority": "2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk",
+                        "harvestToMintEnabled": true,
+                        "withdrawWithheldAuthorityElgamalPubkey": "HDfmQztzBN2Cc3rkDZuL88SfWw5sSajVMyiz5QaQHFc=",
+                        "withheldAmount": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+                      }
+                    },
+                    {
+                      "extension": "transferHook",
+                      "state": {
+                        "authority": "2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk",
+                        "programId": null
+                      }
+                    },
+                    {
+                      "extension": "metadataPointer",
+                      "state": {
+                        "authority": "2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk",
+                        "metadataAddress": "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo"
+                      }
+                    },
+                    {
+                      "extension": "tokenMetadata",
+                      "state": {
+                        "additionalMetadata": [],
+                        "mint": "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo",
+                        "name": "PayPal USD",
+                        "symbol": "PYUSD",
+                        "updateAuthority": "2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk",
+                        "uri": "https://token-metadata.paxos.com/pyusd_metadata/prod/solana/pyusd_metadata.json"
+                      }
+                    }
+                  ],
+                  "freezeAuthority": "2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk",
+                  "isInitialized": true,
+                  "mintAuthority": "DRXA1H9SjZPyPCEeuAWpfwk8GqVW6dZsKFAtdfpFwApX",
+                  "supply": "684606528371301"
+                },
+                "type": "mint"
+              },
+              "program": "spl-token-2022",
+              "space": 866
+            },
+            "executable": false,
+            "lamports": 2078412094,
+            "owner": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+            "rentEpoch": 18446744073709551615,
+            "space": 866
+          },
+          "CKfatsPMUf8SkiURsDXs7eK6GWb4Jsd6UDbs7twMCWxo": {
+            "data": {
+              "parsed": {
+                "info": {
+                  "decimals": 5,
+                  "extensions": [
+                    {
+                      "extension": "transferFeeConfig",
+                      "state": {
+                        "newerTransferFee": {
+                          "epoch": 698,
+                          "maximumFee": 3906250000000000000,
+                          "transferFeeBasisPoints": 269
+                        },
+                        "olderTransferFee": {
+                          "epoch": 624,
+                          "maximumFee": 3906250000000000000,
+                          "transferFeeBasisPoints": 420
+                        },
+                        "transferFeeConfigAuthority": "BeRNwDN8aGHvxYRVhNyMkF1wsxuEeceux2xn5deFWyEe",
+                        "withdrawWithheldAuthority": "BeRNwDN8aGHvxYRVhNyMkF1wsxuEeceux2xn5deFWyEe",
+                        "withheldAmount": 450575677
+                      }
+                    }
+                  ],
+                  "freezeAuthority": null,
+                  "isInitialized": true,
+                  "mintAuthority": null,
+                  "supply": "94287127093919"
+                },
+                "type": "mint"
+              },
+              "program": "spl-token-2022",
+              "space": 278
+            },
+            "executable": false,
+            "lamports": 10574126742,
+            "owner": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+            "rentEpoch": 18446744073709551615,
+            "space": 278
+          },
+          "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": {
+            "data": {
+              "parsed": {
+                "info": {
+                  "decimals": 6,
+                  "freezeAuthority": "7dGbd2QZcCKcTndnHcTL8q7SMVXAkp688NTQYwrRCrar",
+                  "isInitialized": true,
+                  "mintAuthority": "BJE5MMbqXjVwjAF7oxwPYXnTXDyspzZyt4vwenNw5ruG",
+                  "supply": "8492969397118112"
+                },
+                "type": "mint"
+              },
+              "program": "spl-token",
+              "space": 82
+            },
+            "executable": false,
+            "lamports": 564001705209,
+            "owner": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+            "rentEpoch": 18446744073709551615,
+            "space": 82
+          }
+        }
+      },
+      "errors": {},
+      "quote_source": "https://api.coingecko.com/api/v3/simple/price?ids=bonkearn%2Cpaypal-usd%2Cusd-coin&vs_currencies=usd&include_last_updated_at=true",
+      "captured_at": 1797093267
+    }
+  },
+  "decisions": [
+    {
+      "id": "travel-grant",
+      "asset": "usd-coin",
+      "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "status": "PASS",
+      "reasons": [
+        "WITHIN_POLICY"
+      ],
+      "notes": [],
+      "expected_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+      "decimals": 6,
+      "epoch": 1112,
+      "extensions": [],
+      "gross_units": "50000000",
+      "fee_units": "0",
+      "fee_tokens": "0",
+      "net_tokens": "50",
+      "quote_age_seconds": 17,
+      "quote_usd": "0.99989",
+      "net_usd": "49.99450"
+    },
+    {
+      "id": "copied-mint",
+      "asset": "usd-coin",
+      "mint": "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo",
+      "status": "HOLD",
+      "reasons": [
+        "MINT_MISMATCH"
+      ],
+      "notes": [],
+      "expected_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+    },
+    {
+      "id": "usd-floor",
+      "asset": "paypal-usd",
+      "mint": "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo",
+      "status": "HOLD",
+      "reasons": [
+        "BELOW_USD_FLOOR"
+      ],
+      "notes": [],
+      "expected_mint": "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo",
+      "program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+      "decimals": 6,
+      "epoch": 1112,
+      "extensions": [
+        "confidentialTransferFeeConfig",
+        "confidentialTransferMint",
+        "metadataPointer",
+        "mintCloseAuthority",
+        "permanentDelegate",
+        "tokenMetadata",
+        "transferFeeConfig",
+        "transferHook"
+      ],
+      "gross_units": "50000000",
+      "fee_units": "0",
+      "fee_tokens": "0",
+      "net_tokens": "50",
+      "quote_age_seconds": 7,
+      "quote_usd": "1.0",
+      "net_usd": "50.0"
+    },
+    {
+      "id": "zero-fee-award",
+      "asset": "bonkearn",
+      "mint": "CKfatsPMUf8SkiURsDXs7eK6GWb4Jsd6UDbs7twMCWxo",
+      "status": "HOLD",
+      "reasons": [
+        "TOKEN_FEE_OVER_LIMIT"
+      ],
+      "notes": [],
+      "expected_mint": "CKfatsPMUf8SkiURsDXs7eK6GWb4Jsd6UDbs7twMCWxo",
+      "program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+      "decimals": 5,
+      "epoch": 1112,
+      "extensions": [
+        "transferFeeConfig"
+      ],
+      "gross_units": "100000000",
+      "fee_units": "2690000",
+      "fee_tokens": "26.9",
+      "net_tokens": "973.1"
+    }
+  ]
+}

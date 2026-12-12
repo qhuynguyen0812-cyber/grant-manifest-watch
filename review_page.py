@@ -117,7 +117,7 @@ Its balance ended unchanged, even though both transfers incurred fees.</p>
 
 
 def page(bundle, evidence_name, example=False, previous=None, previous_name=None, history_name=None,
-         *, bern_check=None, bern_name=None):
+         *, bern_check=None, bern_name=None, timeline_name=None):
     decisions = verify_bundle(bundle)
     panel = ""
     if bern_check is not None:
@@ -180,6 +180,8 @@ def page(bundle, evidence_name, example=False, previous=None, previous_name=None
         errors = "<aside><strong>Unavailable sources</strong><ul>"+errors+"</ul></aside>"
     delta = watch_delta(bundle, previous, previous_name) if previous is not None else ""
     history_link = link(history_name, "Watch history") if history_name else ""
+    if timeline_name:
+        history_link += link(timeline_name, "Replay checks")
     return f'''<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:,"><title>Grant Manifest Watch · Review queue</title><style>{css}</style>
 <header><div class="brand"><i aria-hidden="true"></i> Grant Manifest Watch</div><span class="network">Solana mainnet</span></header>
@@ -209,6 +211,7 @@ if __name__ == "__main__":
     p.add_argument("--example", action="store_true")
     p.add_argument("--previous", type=Path, help="earlier bundle from the same watch run")
     p.add_argument("--history-page", type=Path, help="link to a separately rendered watch history")
+    p.add_argument("--timeline-page", type=Path, help="link to the replay of a watch run")
     p.add_argument("--bern-check", type=Path, help="recorded demo only, path to the BERN comparison")
     args = p.parse_args()
     def relative(path):
@@ -218,4 +221,5 @@ if __name__ == "__main__":
                                   previous, relative(args.previous) if previous else None,
                                   relative(args.history_page) if args.history_page else None,
                                   bern_check=json.loads(args.bern_check.read_bytes()) if args.bern_check else None,
-                                  bern_name=relative(args.bern_check) if args.bern_check else None))
+                                  bern_name=relative(args.bern_check) if args.bern_check else None,
+                                  timeline_name=relative(args.timeline_page) if args.timeline_page else None))
