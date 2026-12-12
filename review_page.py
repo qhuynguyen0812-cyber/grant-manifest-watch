@@ -147,7 +147,7 @@ Its balance ended unchanged, even though both transfers incurred fees.</p>
 
 
 def page(bundle, evidence_name, example=False, previous=None, previous_name=None, history_name=None,
-         *, bern_check=None, bern_name=None, timeline_name=None, floor_name=None, edits_name=None):
+         *, bern_check=None, bern_name=None, timeline_name=None, floor_name=None, edits_name=None, boundary_name=None):
     decisions = verify_bundle(bundle)
     panel = ""
     if bern_check is not None:
@@ -165,6 +165,13 @@ def page(bundle, evidence_name, example=False, previous=None, previous_name=None
             raise ValueError("The floor comparison belongs to the recorded demo.")
         story += (f'<p class="note">{link(floor_name, "Would 50 tokens cover $50?")} '
                  'Replay nine separate observations. A price rounded to cents can hide a shortfall.</p>')
+    if boundary_name:
+        if not example:
+            raise ValueError("The fixed threshold run belongs to the example queue.")
+        story = (f'<p class="note">{link(boundary_name, "When did the $50 decision change?")} '
+                 'Compare consecutive checks of an unchanged grant list.</p>') + story
+    if story:
+        story = '<section class="history experiments"><h2>Replay the agent</h2>' + story + '</section>'
     snap = bundle["evidence"]["snapshot"]
     grants = {r["id"]: r for r in bundle["evidence"]["manifest"]["grants"]}
     at = datetime.fromtimestamp(snap["captured_at"], timezone.utc).strftime("%d %b %Y · %H:%M UTC")
@@ -186,7 +193,7 @@ def page(bundle, evidence_name, example=False, previous=None, previous_name=None
         if "next_fee" in row:
             fields.append(field("Scheduled fee", f"{row['next_fee']['fee_units']} base units at epoch {row['next_fee']['epoch']}"))
         if code == "MINT_MISMATCH":
-            explanation = "The supplied address differs from the registered Solana mint."
+            explanation = f"The proposed mint differs from CoinGecko’s Solana address for {token}. Confirm the intended asset before changing the list."
         elif code == "TOKEN_FEE_OVER_LIMIT":
             explanation = f"The recipient would get {row['net_tokens']} {token} after a {row['fee_tokens']} {token} fee."
         elif code == "BELOW_USD_FLOOR":
@@ -212,12 +219,13 @@ def page(bundle, evidence_name, example=False, previous=None, previous_name=None
     metrics = "".join(f'<div class="metric {s.lower()}"><b>{sum(r["status"]==s for r in decisions)}</b><span>{title}</span></div>'
                       for s, title in (("HOLD","Hold"),("REVIEW","Needs review"),("PASS","Within policy")))
     css = Path(__file__).with_name("report.css").read_text(encoding="utf-8")
+    css += Path(__file__).with_name("queue.css").read_text(encoding="utf-8")
     if panel:
         css += Path(__file__).with_name("trace.css").read_text(encoding="utf-8")
     slot = snap["chain"].get("slot")
     epoch = snap["chain"].get("epoch")
     slot_label = link("https://explorer.solana.com/block/"+str(slot), f"Finalized slot {slot:,}") if slot else "Chain evidence unavailable"
-    fixture = "<p class='note'>Example award amounts and policy limits. Market and mint observations were captured live.</p>" if example else ""
+    fixture = "<p class='note'>Sample grants with recorded market and mint data. Open a row to check the decision.</p>" if example else ""
     errors = "".join(f"<li>{h(source)} · {h(message)}</li>" for source, message in snap.get("errors",{}).items())
     if errors:
         errors = "<aside><strong>Unavailable sources</strong><ul>"+errors+"</ul></aside>"
@@ -226,15 +234,16 @@ def page(bundle, evidence_name, example=False, previous=None, previous_name=None
     if timeline_name:
         history_link += link(timeline_name, "Replay checks")
     title = "Watch history" if previous is not None else "Grant review queue"
-    return f'''<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    return f'''<!doctype html><html lang="en" class="queue"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:,"><title>{title} · Grant Manifest Watch</title><style>{css}</style>
 <header><div class="brand"><i aria-hidden="true"></i> Grant Manifest Watch</div><span class="network">Solana mainnet</span></header>
 <main><section class="head"><div><h1>{title}</h1><p class="stamp">{h(at)} &nbsp; / &nbsp; {slot_label}</p></div>
 <div class="actions">{history_link}<a class="download" download href="{h(evidence_name)}">Evidence JSON ↓</a></div></section>
-{fixture}<section class="metrics" aria-label="Policy decisions">{metrics}</section>{story}{delta}{errors}{panel}
+{fixture}<section class="metrics" aria-label="Policy decisions">{metrics}</section>{delta}{errors}
 <div class="subhead"><h2>Proposed grants</h2><div class="filters" aria-label="Filter grants">
 <button aria-pressed="true" data-filter="all">All</button><button aria-pressed="false" data-filter="attention">Needs attention</button>
 </div></div><section class="rows">{''.join(cards)}</section><p id="empty" hidden>Every row is within policy.</p>
+{story}{panel}
 <footer>Market data by {link("https://www.coingecko.com/en/api","CoinGecko")}. Epoch {h(epoch or '—')}.
 Each decision applies to this observation. Recipient account state, rent, and transaction fees are outside this check.
 <code>SHA-256 {h(bundle['sha256'])}</code></footer></main>
@@ -255,6 +264,7 @@ if __name__ == "__main__":
     p.add_argument("--example", action="store_true")
     p.add_argument("--previous", type=Path, help="earlier bundle from the same watch run")
     p.add_argument("--history-page", type=Path, help="link to a separately rendered watch history")
+    p.add_argument("--boundary-page", type=Path, help="link to the unchanged $50 example")
     p.add_argument("--edits-page", type=Path, help="link to the example with changed grant terms")
     p.add_argument("--floor-page", type=Path, help="link to the example minimum-value comparison")
     p.add_argument("--timeline-page", type=Path, help="link to the replay of a watch run")
@@ -268,6 +278,7 @@ if __name__ == "__main__":
                                   relative(args.history_page) if args.history_page else None,
                                   bern_check=json.loads(args.bern_check.read_bytes()) if args.bern_check else None,
                                   bern_name=relative(args.bern_check) if args.bern_check else None,
+                                  boundary_name=relative(args.boundary_page) if args.boundary_page else None,
                                   edits_name=relative(args.edits_page) if args.edits_page else None,
                                   floor_name=relative(args.floor_page) if args.floor_page else None,
                                   timeline_name=relative(args.timeline_page) if args.timeline_page else None))

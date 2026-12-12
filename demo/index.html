@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="en" class="queue"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:,"><title>Grant review queue · Grant Manifest Watch</title><style>*{box-sizing:border-box} :root{font-family:"Segoe UI",Roboto,Arial,sans-serif;color:#1d3434;background:#f7f8f4}
 body{margin:0}header{background:#143c38;color:#f2fbf4;padding:17px max(5vw,24px);display:flex;align-items:center;justify-content:space-between;gap:18px}
 .brand{font-weight:650;font-size:18px;display:flex;gap:12px;align-items:center}.brand i{width:20px;height:20px;display:inline-block;background:repeating-linear-gradient(135deg,#92e7b2 0 4px,transparent 4px 7px);border-radius:4px}
@@ -11,6 +11,49 @@ a{color:#176356;text-underline-offset:3px}.stamp,.note,footer,.links,.identity s
 
 .actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:14px}.history,aside{margin:20px 0;padding:14px 18px;background:#fff;border:1px solid #cbd5cd;border-radius:10px}.history h2{margin:0;font-size:18px}.history li,.history p,aside li{font-size:14px;line-height:1.6}.history p{margin:0}.history ul,aside ul{padding-left:20px}
 @media(max-width:650px){.actions{margin-top:14px}.actions .download{margin:0}}
+/* The decisions come first and remain usable on a narrow screen. */
+.queue main{padding-top:32px}
+.queue .metrics{margin:20px 0 14px}
+.queue .subhead{margin:0 0 10px}
+.queue .actions{gap:12px}
+.queue .filters button{min-height:32px}
+.queue .identity,.queue .amount,.queue dd{min-width:0;overflow-wrap:anywhere}
+.queue .evidence{border-left:3px solid #bed5ca}
+.queue .experiments p{padding:12px 0 0}
+.queue .experiments a{font-weight:600}
+.queue .history{scroll-margin-top:16px}
+.queue :focus-visible{outline:3px solid #19765d;outline-offset:2px}
+.queue .row summary:focus-visible{outline-offset:-4px}
+.queue .row[open] summary{background:#f4f9f6;margin-bottom:13px}
+.queue .row[hidden]{display:none}
+@media(max-width:700px){
+ .queue header{padding:14px 15px;gap:8px}
+ .queue .brand{font-size:15px;gap:7px}
+ .queue .brand i{width:15px;height:15px;flex-shrink:0}
+ .queue .network{white-space:nowrap}
+ .queue main{padding-top:20px}
+ .queue .actions{font-size:13px;gap:12px}
+ .queue .download{padding:8px}
+ .queue .stamp{font-size:13px}
+ .queue .note{line-height:1.45;margin-top:12px}
+ .queue .metrics{margin:16px 0}
+ .queue .metric{padding:10px 7px}
+ .queue .subhead{flex-wrap:wrap;gap:8px}
+ .queue .subhead h2{margin:0}
+ .queue .filters button{font-size:13px}
+ .queue .row summary{display:grid;grid-template-columns:54px 1fr auto 13px;gap:6px}
+ .queue .amount{max-width:26vw}
+ .queue .evidence{padding-left:12px}
+}
+@media(max-width:390px){
+ .queue .row summary{grid-template-columns:53px 1fr 16px}
+ .queue .identity{grid-row:1/3;grid-column:2}
+ .queue .amount{grid-column:2;grid-row:3;max-width:100%}
+ .queue .toggle,.queue .pill{grid-row:1/4}
+ .queue .toggle{grid-column:3}
+ .queue .actions a{padding:5px 0}
+ .queue .actions .download{border:0;text-decoration:underline}
+}
 .trace{margin:10px 0;border-top:1px solid #dae4dd;font-variant-numeric:tabular-nums}
 .trace summary{display:list-item;list-style:revert;color:#145448;font-size:15px;font-weight:650;padding:12px 0}
 .trace summary::-webkit-details-marker{display:inline-block}
@@ -27,7 +70,27 @@ a{color:#176356;text-underline-offset:3px}.stamp,.note,footer,.links,.identity s
 <header><div class="brand"><i aria-hidden="true"></i> Grant Manifest Watch</div><span class="network">Solana mainnet</span></header>
 <main><section class="head"><div><h1>Grant review queue</h1><p class="stamp">10 Dec 2026 · 17:50 UTC &nbsp; / &nbsp; <a href="https://explorer.solana.com/block/479889813" rel="noreferrer">Finalized slot 479,889,813</a></p></div>
 <div class="actions"><a href="history.html" rel="noreferrer">Watch history</a><a href="watch/timeline.html" rel="noreferrer">Replay checks</a><a class="download" download href="observation.json">Evidence JSON ↓</a></div></section>
-<p class='note'>Example award amounts and policy limits. Market and mint observations were captured live.</p><section class="metrics" aria-label="Policy decisions"><div class="metric hold"><b>3</b><span>Hold</span></div><div class="metric review"><b>0</b><span>Needs review</span></div><div class="metric pass"><b>1</b><span>Within policy</span></div></section><p class="note"><a href="edits/timeline.html" rel="noreferrer">Why did a passing grant go on hold?</a> Compare the old and new award terms at the same price.</p><p class="note"><a href="floors/index.html" rel="noreferrer">Would 50 tokens cover $50?</a> Replay nine separate observations. A price rounded to cents can hide a shortfall.</p><section class="history" id="fee-check"><h2>Did the fee match on Solana?</h2>
+<p class='note'>Sample grants with recorded market and mint data. Open a row to check the decision.</p><section class="metrics" aria-label="Policy decisions"><div class="metric hold"><b>3</b><span>Hold</span></div><div class="metric review"><b>0</b><span>Needs review</span></div><div class="metric pass"><b>1</b><span>Within policy</span></div></section>
+<div class="subhead"><h2>Proposed grants</h2><div class="filters" aria-label="Filter grants">
+<button aria-pressed="true" data-filter="all">All</button><button aria-pressed="false" data-filter="attention">Needs attention</button>
+</div></div><section class="rows"><details class="row hold" data-status="HOLD">
+<summary><span class="pill">HOLD</span>
+<span class="identity"><b>copied-mint</b><small>Mint does not match</small></span>
+<span class="amount">50 USDC</span><span class="toggle" aria-hidden="true">+</span></summary>
+<div class="evidence"><p>The proposed mint differs from CoinGecko’s Solana address for USDC. Confirm the intended asset before changing the list.</p><dl><div><dt>Proposed mint</dt><dd>2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo</dd></div><div><dt>CoinGecko mint</dt><dd>EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v</dd></div></dl><div class="links"><a href="https://www.coingecko.com/en/coins/usd-coin" rel="noreferrer">CoinGecko asset</a> · <a href="https://explorer.solana.com/address/2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo" rel="noreferrer">Solana mint</a></div></div></details><details class="row hold" data-status="HOLD">
+<summary><span class="pill">HOLD</span>
+<span class="identity"><b>usd-floor</b><small>Below USD minimum</small></span>
+<span class="amount">50 PYUSD</span><span class="toggle" aria-hidden="true">+</span></summary>
+<div class="evidence"><p>The indicative value is $50.0. The grant requires at least $55.</p><dl><div><dt>Proposed mint</dt><dd>2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo</dd></div><div><dt>CoinGecko mint</dt><dd>2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo</dd></div><div><dt>Token fee / allowed</dt><dd>0 / 0 PYUSD</dd></div><div><dt>Recipient quantity</dt><dd>50 PYUSD</dd></div><div><dt>Indicative value / minimum</dt><dd>$50.0 / $55</dd></div><div><dt>USD quote age</dt><dd>17s at capture</dd></div><div><dt>Mint extensions</dt><dd>confidentialTransferFeeConfig, confidentialTransferMint, metadataPointer, mintCloseAuthority, permanentDelegate, tokenMetadata, transferFeeConfig, transferHook</dd></div><div><dt>Minimum gross at the recorded quote</dt><dd>55 PYUSD</dd></div><div><dt>Increase over proposal</dt><dd>5 PYUSD</dd></div></dl><div class="links"><a href="https://www.coingecko.com/en/coins/paypal-usd" rel="noreferrer">CoinGecko asset</a> · <a href="https://explorer.solana.com/address/2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo" rel="noreferrer">Solana mint</a></div></div></details><details class="row hold" data-status="HOLD">
+<summary><span class="pill">HOLD</span>
+<span class="identity"><b>zero-fee-award</b><small>Transfer fee exceeds limit</small></span>
+<span class="amount">1000 BERN</span><span class="toggle" aria-hidden="true">+</span></summary>
+<div class="evidence"><p>The recipient would get 973.1 BERN after a 26.9 BERN fee.</p><dl><div><dt>Proposed mint</dt><dd>CKfatsPMUf8SkiURsDXs7eK6GWb4Jsd6UDbs7twMCWxo</dd></div><div><dt>CoinGecko mint</dt><dd>CKfatsPMUf8SkiURsDXs7eK6GWb4Jsd6UDbs7twMCWxo</dd></div><div><dt>Token fee / allowed</dt><dd>26.9 / 0 BERN</dd></div><div><dt>Recipient quantity</dt><dd>973.1 BERN</dd></div><div><dt>Mint extensions</dt><dd>transferFeeConfig</dd></div></dl><div class="links"><a href="https://www.coingecko.com/en/coins/bonkearn" rel="noreferrer">CoinGecko asset</a> · <a href="https://explorer.solana.com/address/CKfatsPMUf8SkiURsDXs7eK6GWb4Jsd6UDbs7twMCWxo" rel="noreferrer">Solana mint</a></div></div></details><details class="row pass" data-status="PASS">
+<summary><span class="pill">PASS</span>
+<span class="identity"><b>travel-grant</b><small>Within grant policy</small></span>
+<span class="amount">50 USDC</span><span class="toggle" aria-hidden="true">+</span></summary>
+<div class="evidence"><p>The supplied mint matches. The token fee and indicative USD value meet this grant&#x27;s limits.</p><dl><div><dt>Proposed mint</dt><dd>EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v</dd></div><div><dt>CoinGecko mint</dt><dd>EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v</dd></div><div><dt>Token fee / allowed</dt><dd>0 / 0 USDC</dd></div><div><dt>Recipient quantity</dt><dd>50 USDC</dd></div><div><dt>Indicative value / minimum</dt><dd>$49.987550 / $48</dd></div><div><dt>USD quote age</dt><dd>17s at capture</dd></div></dl><div class="links"><a href="https://www.coingecko.com/en/coins/usd-coin" rel="noreferrer">CoinGecko asset</a> · <a href="https://explorer.solana.com/address/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v" rel="noreferrer">Solana mint</a></div></div></details></section><p id="empty" hidden>Every row is within policy.</p>
+<section class="history experiments"><h2>Replay the agent</h2><p class="note"><a href="boundary/index.html" rel="noreferrer">When did the $50 decision change?</a> Compare consecutive checks of an unchanged grant list.</p><p class="note"><a href="edits/timeline.html" rel="noreferrer">Why did a passing grant go on hold?</a> Compare the old and new award terms at the same price.</p><p class="note"><a href="floors/index.html" rel="noreferrer">Would 50 tokens cover $50?</a> Replay nine separate observations. A price rounded to cents can hide a shortfall.</p></section><section class="history" id="fee-check"><h2>Did the fee match on Solana?</h2>
 <p>The fee rule behind <b>zero-fee-award</b> matched <b>6 account balance changes</b>
 across <b>4 transfers</b>. One account forwarded everything it received.
 Its balance ended unchanged, even though both transfers incurred fees.</p>
@@ -55,25 +118,6 @@ Its balance ended unchanged, even though both transfers incurred fees.</p>
         <td>350.62555</td><td>350.62555</td></tr><tr><th scope="row">Ft1U…XUWN</th>
         <td>1319.01983</td><td>1319.01983</td></tr></tbody></table></details>
 <p><a href="https://explorer.solana.com/tx/5XUswTJ8a8v7PLXCewHjK5LBdk6fK3uS3iH5ZVKgQH45F3Lz93EsRdgvp8JbNEzW3gAfP7MWPoPZJELXoSreCC3c" rel="noreferrer">Slot 480,492,603</a> · <a href="https://explorer.solana.com/tx/JjATa6c8aZ9cxr8nZrJc7EjEtLm8Cf4Es4zpeh8r9jSbtLZShqrSzWK4Fka8BdtEvdnBf7gRA23LbUwrvRbzqZz" rel="noreferrer">Slot 480,499,806</a> · <a href="bern-settlement.json" rel="noreferrer">Compare the numbers (JSON)</a></p></section>
-<div class="subhead"><h2>Proposed grants</h2><div class="filters" aria-label="Filter grants">
-<button aria-pressed="true" data-filter="all">All</button><button aria-pressed="false" data-filter="attention">Needs attention</button>
-</div></div><section class="rows"><details class="row hold" data-status="HOLD">
-<summary><span class="pill">HOLD</span>
-<span class="identity"><b>copied-mint</b><small>Mint does not match</small></span>
-<span class="amount">50 USDC</span><span class="toggle" aria-hidden="true">+</span></summary>
-<div class="evidence"><p>The supplied address differs from the registered Solana mint.</p><dl><div><dt>Proposed mint</dt><dd>2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo</dd></div><div><dt>CoinGecko mint</dt><dd>EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v</dd></div></dl><div class="links"><a href="https://www.coingecko.com/en/coins/usd-coin" rel="noreferrer">CoinGecko asset</a> · <a href="https://explorer.solana.com/address/2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo" rel="noreferrer">Solana mint</a></div></div></details><details class="row hold" data-status="HOLD">
-<summary><span class="pill">HOLD</span>
-<span class="identity"><b>usd-floor</b><small>Below USD minimum</small></span>
-<span class="amount">50 PYUSD</span><span class="toggle" aria-hidden="true">+</span></summary>
-<div class="evidence"><p>The indicative value is $50.0. The grant requires at least $55.</p><dl><div><dt>Proposed mint</dt><dd>2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo</dd></div><div><dt>CoinGecko mint</dt><dd>2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo</dd></div><div><dt>Token fee / allowed</dt><dd>0 / 0 PYUSD</dd></div><div><dt>Recipient quantity</dt><dd>50 PYUSD</dd></div><div><dt>Indicative value / minimum</dt><dd>$50.0 / $55</dd></div><div><dt>USD quote age</dt><dd>17s at capture</dd></div><div><dt>Mint extensions</dt><dd>confidentialTransferFeeConfig, confidentialTransferMint, metadataPointer, mintCloseAuthority, permanentDelegate, tokenMetadata, transferFeeConfig, transferHook</dd></div><div><dt>Minimum gross at the recorded quote</dt><dd>55 PYUSD</dd></div><div><dt>Increase over proposal</dt><dd>5 PYUSD</dd></div></dl><div class="links"><a href="https://www.coingecko.com/en/coins/paypal-usd" rel="noreferrer">CoinGecko asset</a> · <a href="https://explorer.solana.com/address/2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo" rel="noreferrer">Solana mint</a></div></div></details><details class="row hold" data-status="HOLD">
-<summary><span class="pill">HOLD</span>
-<span class="identity"><b>zero-fee-award</b><small>Transfer fee exceeds limit</small></span>
-<span class="amount">1000 BERN</span><span class="toggle" aria-hidden="true">+</span></summary>
-<div class="evidence"><p>The recipient would get 973.1 BERN after a 26.9 BERN fee.</p><dl><div><dt>Proposed mint</dt><dd>CKfatsPMUf8SkiURsDXs7eK6GWb4Jsd6UDbs7twMCWxo</dd></div><div><dt>CoinGecko mint</dt><dd>CKfatsPMUf8SkiURsDXs7eK6GWb4Jsd6UDbs7twMCWxo</dd></div><div><dt>Token fee / allowed</dt><dd>26.9 / 0 BERN</dd></div><div><dt>Recipient quantity</dt><dd>973.1 BERN</dd></div><div><dt>Mint extensions</dt><dd>transferFeeConfig</dd></div></dl><div class="links"><a href="https://www.coingecko.com/en/coins/bonkearn" rel="noreferrer">CoinGecko asset</a> · <a href="https://explorer.solana.com/address/CKfatsPMUf8SkiURsDXs7eK6GWb4Jsd6UDbs7twMCWxo" rel="noreferrer">Solana mint</a></div></div></details><details class="row pass" data-status="PASS">
-<summary><span class="pill">PASS</span>
-<span class="identity"><b>travel-grant</b><small>Within grant policy</small></span>
-<span class="amount">50 USDC</span><span class="toggle" aria-hidden="true">+</span></summary>
-<div class="evidence"><p>The supplied mint matches. The token fee and indicative USD value meet this grant&#x27;s limits.</p><dl><div><dt>Proposed mint</dt><dd>EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v</dd></div><div><dt>CoinGecko mint</dt><dd>EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v</dd></div><div><dt>Token fee / allowed</dt><dd>0 / 0 USDC</dd></div><div><dt>Recipient quantity</dt><dd>50 USDC</dd></div><div><dt>Indicative value / minimum</dt><dd>$49.987550 / $48</dd></div><div><dt>USD quote age</dt><dd>17s at capture</dd></div></dl><div class="links"><a href="https://www.coingecko.com/en/coins/usd-coin" rel="noreferrer">CoinGecko asset</a> · <a href="https://explorer.solana.com/address/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v" rel="noreferrer">Solana mint</a></div></div></details></section><p id="empty" hidden>Every row is within policy.</p>
 <footer>Market data by <a href="https://www.coingecko.com/en/api" rel="noreferrer">CoinGecko</a>. Epoch 1110.
 Each decision applies to this observation. Recipient account state, rent, and transaction fees are outside this check.
 <code>SHA-256 2d3f25e8b6629e53b7765a927a4ec0c154220b48b5cc12f2d47ee2c07d88bc15</code></footer></main>

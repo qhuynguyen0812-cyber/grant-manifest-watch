@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>One fixed $50 rule · Grant Manifest Watch</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#193a36;background:#f7f8f4;font:16px/1.55 system-ui,sans-serif}
+main{max-width:820px;margin:auto;padding:28px 22px}a{color:#166252;text-underline-offset:3px}
+h1{font:normal clamp(32px,6vw,50px)/1.04 Georgia,serif;letter-spacing:-1.3px;margin:22px 0 15px}
+p{max-width:67ch}.eyebrow,footer,caption,time,small{font-size:13px;color:#455f5c;font-weight:400}
+.eyebrow{margin-top:24px;font-variant-numeric:tabular-nums}
+aside{background:#153d38;color:white;padding:15px 20px;border-radius:12px;margin:20px 0}
+aside strong{color:#a8f6c9}table{width:100%;border-collapse:collapse;background:white;font-variant-numeric:tabular-nums}
+caption{text-align:left;margin-bottom:8px}th,td{padding:10px 16px;text-align:left;border-bottom:1px solid #d4e2db}
+thead{background:#e4efe9}span,time{display:block}td b{font-size:12px;letter-spacing:.4px}
+td span{font-family:Consolas,monospace}.pass b{color:#086444}.hold b{color:#933b26}.review b{color:#815312}
+tr:target{outline:2px solid #196753;outline-offset:-2px;background:#eaf9ec}h2{font-size:19px;margin-top:24px}
+@media(max-width:540px){main{padding:18px 10px}th,td{padding:9px 4px;font-size:13px}
+td small{display:block;font-size:11px}span{font-size:12px;overflow-wrap:anywhere}time{font-size:11px}}
+</style><main><a href="../index.html">← Review queue</a>
+<div class="eyebrow">12 Dec 2026 UTC · 11 checks over 14m 6s · Solana mainnet</div>
+<h1>When does $50.00 fall short?</h1>
+<p>Two example grants promise at least $50 each. We kept the proposals fixed at 50 USDC and 50 PYUSD.
+The agent rechecked their mints, token fees and CoinGecko prices on its own. No payments were sent.</p>
+<aside><strong>8 of 20 priced checks</strong> would display $50.00 to the nearest cent even though
+the observed net amount fell short. The agent held those grants. Across the two rows there were
+<strong>8 changes of status</strong> and 2 decisions requiring review.</aside>
+<p><a href="#check-8">Check 8</a> shows what happened when the price request returned HTTP 429.
+Both price checks paused. The next lookup succeeded, and both values fell below $50.
+The agent kept the other two grants on hold throughout the interruption.</p>
+<table><caption>Net USD at each check. Open a check for the original JSON.</caption>
+<thead><tr><th scope="col">UTC</th><th scope="col">50 USDC</th><th scope="col">50 PYUSD</th></tr></thead>
+<tbody><tr id="check-1"><th scope="row"><a href="0001-8b5e7a63979f52d4.json">Check 1</a><time>23:34:39</time></th><td class="hold"><b>HOLD</b><span>$49.995400</span></td><td class="hold"><b>HOLD</b><span>$49.999650</span></td></tr><tr id="check-2"><th scope="row"><a href="0002-539f8b7dc8fccd7b.json">Check 2</a><time>23:36:03</time></th><td class="hold"><b>HOLD</b><span>$49.993850</span></td><td class="hold"><b>HOLD</b><span>$49.999650</span></td></tr><tr id="check-3"><th scope="row"><a href="0003-59299b594fcab3d1.json">Check 3</a><time>23:37:27</time></th><td class="hold"><b>HOLD</b><span>$49.994050</span></td><td class="pass"><b>PASS</b> <small>from HOLD</small><span>$50.0</span></td></tr><tr id="check-4"><th scope="row"><a href="0004-d24289c3971c7964.json">Check 4</a><time>23:38:53</time></th><td class="hold"><b>HOLD</b><span>$49.993800</span></td><td class="hold"><b>HOLD</b> <small>from PASS</small><span>$49.999400</span></td></tr><tr id="check-5"><th scope="row"><a href="0005-6163e3d5631f6516.json">Check 5</a><time>23:40:19</time></th><td class="hold"><b>HOLD</b><span>$49.994350</span></td><td class="hold"><b>HOLD</b><span>$49.999350</span></td></tr><tr id="check-6"><th scope="row"><a href="0006-fa35cf3a3fbaa36d.json">Check 6</a><time>23:41:43</time></th><td class="hold"><b>HOLD</b><span>$49.993350</span></td><td class="pass"><b>PASS</b> <small>from HOLD</small><span>$50.0</span></td></tr><tr id="check-7"><th scope="row"><a href="0007-49fbb9af9ebd4eae.json">Check 7</a><time>23:43:08</time></th><td class="hold"><b>HOLD</b><span>$49.994950</span></td><td class="pass"><b>PASS</b><span>$50.0</span></td></tr><tr id="check-8"><th scope="row"><a href="0008-c43754c72d6755ae.json">Check 8</a><time>23:44:33</time></th><td class="review"><b>REVIEW</b> <small>from HOLD</small><span>Unavailable</span></td><td class="review"><b>REVIEW</b> <small>from PASS</small><span>Unavailable</span></td></tr><tr id="check-9"><th scope="row"><a href="0009-c36097974b2d7ffa.json">Check 9</a><time>23:45:58</time></th><td class="hold"><b>HOLD</b> <small>from REVIEW</small><span>$49.993650</span></td><td class="hold"><b>HOLD</b> <small>from REVIEW</small><span>$49.998800</span></td></tr><tr id="check-10"><th scope="row"><a href="0010-6d86cd2a74fefc62.json">Check 10</a><time>23:47:21</time></th><td class="hold"><b>HOLD</b><span>$49.99350</span></td><td class="hold"><b>HOLD</b><span>$49.999150</span></td></tr><tr id="check-11"><th scope="row"><a href="0011-7eb8f1d39aba55ec.json">Check 11</a><time>23:48:45</time></th><td class="hold"><b>HOLD</b><span>$49.99550</span></td><td class="pass"><b>PASS</b> <small>from HOLD</small><span>$50.0</span></td></tr></tbody></table>
+<h2>Read the decision</h2>
+<p>Pass requires a matching mint, no token fee and a net value of at least $50 before rounding.
+A missing or stale price requires review. Each observation stands alone. A later check can reverse a pass.</p>
+<p>Two other rows test a copied mint address and a BERN fee above the permitted zero.
+The agent held 22 of 22 control decisions. A second calculation using fractions and integer
+token units reproduced all 44 recorded decisions. The two calculations use the same source records.</p>
+<footer>Market data by <a href="https://www.coingecko.com/en/api">CoinGecko</a>.
+This short run measures decisions for an example list. It cannot establish long-term reliability or the value of an actual transfer.</footer>
+</main></html>

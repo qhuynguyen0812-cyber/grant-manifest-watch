@@ -6,9 +6,26 @@ Before a Solana grant goes out, will the recipient get the asset and value they 
 
 1. **Find the mistake.** Expand **copied-mint**. A row promising USDC points at the PYUSD mint. Compare the expected and supplied addresses.
 2. **Explain a reversal.** [Compare checks 2 and 4](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/edits/timeline.html#grant-travel-grant). The same 50 USDC value produced different decisions. Follow either check to the supporting JSON.
-3. **Test a failure.** [Replay the interrupted lookup](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/watch/timeline.html#grant-zero-fee-award). The watcher pauses a decision when data goes missing and checks again when it returns.
+3. **Watch a price lookup fail.** [Compare checks 7, 8 and 9](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/boundary/index.html#check-8). A passing grant goes to review, then to hold when the next quote arrives.
 
 **Would a 1,000 BERN award arrive in full?** The recorded fee leaves 973.1 BERN, so the agent holds the example grant. [Check the fee against real transfers](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/#fee-check) in two mainnet transactions. The same rule accounted for all six balance changes across four transfers, including an account that forwarded everything. These transactions were selected after settlement to check the arithmetic.
+
+## When the price service drops out
+
+[Inspect the 11 checks](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/boundary/index.html) · [Jump to the interruption](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/boundary/index.html#check-8)
+
+In a separate unattended run, the agent checked two grants with a fixed $50 minimum for 14 minutes and 6 seconds. We set the minimum on both 50 USDC and 50 PYUSD before starting. **Eight of the 20 available valuations rounded to $50.00 but fell short.** The agent held all eight.
+
+| Check | 50 USDC | 50 PYUSD | What changed |
+|---|---|---|---|
+| 2 | Hold at $49.993850 | Hold at $49.999650 | The unrounded PYUSD value fell short by $0.000350. |
+| 3 | Hold at $49.994050 | Pass at $50.00 | An exact match passed. |
+| 8 | Review | Review | CoinGecko returned HTTP 429. Neither grant reused its last price. |
+| 9 | Hold at $49.993650 | Hold at $49.998800 | Prices recovered. Both grants fell short. |
+
+The copied mint and the BERN fee stayed on hold in all 11 checks. Run `python boundary.py` to replay the 44 decisions, check the arithmetic with integer fees and rational prices, and rebuild the table. It uses the recorded source data. This short test demonstrates the fallback on one real interruption. It cannot establish uptime.
+
+![Two fixed grants before and after a price request failed](output/playwright/boundary.png)
 
 ## Was it the price or a change in the grant?
 
@@ -40,13 +57,13 @@ These are offline policy scenarios using the same Solana mint data and CoinGecko
 
 ## What if the agent cannot verify a mint?
 
-[Replay four consecutive checks](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/watch/timeline.html) from a second run on December 12. The same four example grants ran unattended for 4 minutes and 55 seconds between first and last observations. On check 2, the CoinGecko lookup for BERN failed. The agent stopped relying on the previous mapping and marked the grant for review. Check 3 confirmed the mint again and restored the hold for a 26.9 BERN fee. Check 4 produced no new alert. The other three decisions stayed steady.
+[Replay four consecutive checks of the BERN grant](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/watch/timeline.html#grant-zero-fee-award) from a second run on December 12. The same four example grants ran unattended for 4 minutes and 55 seconds between first and last observations. On check 2, the CoinGecko lookup for BERN failed. The agent stopped relying on the previous mapping and marked the grant for review. Check 3 confirmed the mint again and restored the hold for a 26.9 BERN fee. Check 4 produced no new alert. The other three decisions stayed steady.
 
 Run `python timeline.py demo/watch --example` to regenerate the timeline from all 16 decisions. For your own watch run, use `python timeline.py runs/review-YOUR_DIRECTORY` and open `timeline.html` in that directory. Keep each run separate. The tool checks file sequence, observation times, evidence fingerprints and replayed decisions before writing the report. A missing last observation cannot be detected without an external record of the expected count. This short run shows one observed interruption and recovery. It does not estimate uptime.
 
 ## Try it offline
 
-Use Python 3.10 or newer. The agent uses the Python standard library. Clone the repository and run these commands from its root.
+Use Python 3.10 or newer. [Configuration example](.env.example) lists the optional credentials for live checks. Offline replay needs no key. The agent uses the Python standard library. Clone the repository and run these commands from its root.
 
 ```sh
 python grantwatch.py replay demo/observation.json
@@ -94,7 +111,7 @@ Use either command below to build a portable HTML report. Keep the JSON files be
 ```sh
 python review_page.py demo/observation.json review.html --example
 # Rebuild the published example with its separate, recorded fee check
-python review_page.py demo/observation.json demo/index.html --example --history-page demo/history.html --bern-check demo/bern-settlement.json --timeline-page demo/watch/timeline.html --floor-page demo/floors/index.html --edits-page demo/edits/timeline.html
+python review_page.py demo/observation.json demo/index.html --example --history-page demo/history.html --bern-check demo/bern-settlement.json --timeline-page demo/watch/timeline.html --floor-page demo/floors/index.html --edits-page demo/edits/timeline.html --boundary-page demo/boundary/index.html
 python review_page.py demo/round-two.json history.html --previous demo/round-one.json --example
 ```
 
