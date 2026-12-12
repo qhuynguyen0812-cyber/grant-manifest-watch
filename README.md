@@ -18,6 +18,12 @@ Open `demo/index.html` directly in a browser. Choose **Needs attention** and exp
 
 The four proposed amounts and policy limits are examples. The mint mappings, chain records, quotes and source error in the three evidence files were observed on the public APIs. No awards were sent in this demo.
 
+### Check the BERN fee against settled transfers
+
+The demo recorded BERN’s 2.69% transfer fee at slot 479889813. We applied that same snapshot to four transfers in two later public transactions. In the first, one sender transferred 1,355.48231 BERN to a recipient whose balance increased by 1,319.01983 BERN. The model predicted the 36.46248 BERN difference to the smallest unit. In the second, an intermediate account received BERN and forwarded its entire spendable balance. Its net change was zero even though both transfers incurred fees. [Split transfer](https://explorer.solana.com/tx/5XUswTJ8a8v7PLXCewHjK5LBdk6fK3uS3iH5ZVKgQH45F3Lz93EsRdgvp8JbNEzW3gAfP7MWPoPZJELXoSreCC3c) · [Forwarded transfer](https://explorer.solana.com/tx/JjATa6c8aZ9cxr8nZrJc7EjEtLm8Cf4Es4zpeh8r9jSbtLZShqrSzWK4Fka8BdtEvdnBf7gRA23LbUwrvRbzqZz)
+
+Run `python verify_bern_example.py` to fetch both finalized transactions, run the grant policy on their gross amounts and compare the predicted change with the recorded change for every BERN account. The script uses public data and needs no wallet or API key. The transactions were selected retrospectively to test the fee calculation. [Recorded results in base units](demo/bern-settlement.json)
+
 Expand **usd-floor** to see how much the proposal falls short. At the recorded price of $1 per PYUSD, a 50 PYUSD proposal needs another 5 PYUSD to meet its $55 floor. The report computes the smallest gross quantity that would pass using the observed price, active fee schedule, mint precision and the grant's fee limit. If the required quantity exceeds those limits, the report says so. A later payout needs a fresh check.
 
 ![Review queue for four proposed grants](output/playwright/queue.png)
