@@ -117,13 +117,19 @@ Its balance ended unchanged, even though both transfers incurred fees.</p>
 
 
 def page(bundle, evidence_name, example=False, previous=None, previous_name=None, history_name=None,
-         *, bern_check=None, bern_name=None, timeline_name=None):
+         *, bern_check=None, bern_name=None, timeline_name=None, floor_name=None):
     decisions = verify_bundle(bundle)
     panel = ""
     if bern_check is not None:
         if not example or not bern_name:
             raise ValueError("The BERN check requires the recorded example and a filename.")
         panel = bern_panel(bundle, bern_check, bern_name)
+    story = ""
+    if floor_name:
+        if not example:
+            raise ValueError("The floor comparison belongs to the recorded demo.")
+        story = (f'<p class="note">{link(floor_name, "Would 50 tokens cover $50?")} '
+                 'Replay nine separate observations. A price rounded to cents can hide a shortfall.</p>')
     snap = bundle["evidence"]["snapshot"]
     grants = {r["id"]: r for r in bundle["evidence"]["manifest"]["grants"]}
     at = datetime.fromtimestamp(snap["captured_at"], timezone.utc).strftime("%d %b %Y · %H:%M UTC")
@@ -187,7 +193,7 @@ def page(bundle, evidence_name, example=False, previous=None, previous_name=None
 <header><div class="brand"><i aria-hidden="true"></i> Grant Manifest Watch</div><span class="network">Solana mainnet</span></header>
 <main><section class="head"><div><h1>Grant review queue</h1><p class="stamp">{h(at)} &nbsp; / &nbsp; {slot_label}</p></div>
 <div class="actions">{history_link}<a class="download" download href="{h(evidence_name)}">Evidence JSON ↓</a></div></section>
-{fixture}<section class="metrics" aria-label="Policy decisions">{metrics}</section>{delta}{errors}{panel}
+{fixture}<section class="metrics" aria-label="Policy decisions">{metrics}</section>{story}{delta}{errors}{panel}
 <div class="subhead"><h2>Proposed grants</h2><div class="filters" aria-label="Filter grants">
 <button aria-pressed="true" data-filter="all">All</button><button aria-pressed="false" data-filter="attention">Needs attention</button>
 </div></div><section class="rows">{''.join(cards)}</section><p id="empty" hidden>Every row is within policy.</p>
@@ -211,6 +217,7 @@ if __name__ == "__main__":
     p.add_argument("--example", action="store_true")
     p.add_argument("--previous", type=Path, help="earlier bundle from the same watch run")
     p.add_argument("--history-page", type=Path, help="link to a separately rendered watch history")
+    p.add_argument("--floor-page", type=Path, help="link to the example minimum-value comparison")
     p.add_argument("--timeline-page", type=Path, help="link to the replay of a watch run")
     p.add_argument("--bern-check", type=Path, help="recorded demo only, path to the BERN comparison")
     args = p.parse_args()
@@ -222,4 +229,5 @@ if __name__ == "__main__":
                                   relative(args.history_page) if args.history_page else None,
                                   bern_check=json.loads(args.bern_check.read_bytes()) if args.bern_check else None,
                                   bern_name=relative(args.bern_check) if args.bern_check else None,
+                                  floor_name=relative(args.floor_page) if args.floor_page else None,
                                   timeline_name=relative(args.timeline_page) if args.timeline_page else None))

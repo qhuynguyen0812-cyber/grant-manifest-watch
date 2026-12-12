@@ -6,6 +6,19 @@ A grant organizer can promise a minimum dollar amount or a fee-free award and st
 
 **Would a 1,000 BERN award arrive in full?** The recorded fee leaves 973.1 BERN, so the agent holds the example grant. [Check the fee against real transfers](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/#fee-check) in two mainnet transactions. The same rule accounted for all six balance changes across four transfers, including an account that forwarded everything. These transactions were selected after settlement to check the arithmetic.
 
+## Would 50 tokens cover a $50 promise?
+
+[Replay the same nine observations at four policy settings](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/floors/). In a separate 12 minute 49 second run, every 50 PYUSD example displayed as $50.00 at two decimals. Only two met a $50 minimum. At check 1 the net value was $49.997200. Check 2 reached exactly $50. The rule accepts equality.
+
+| Minimum net USD | 50 USDC passes | 50 PYUSD passes |
+|---|---:|---:|
+| $50 | 0 of 9 | 2 of 9 |
+| $49.995 | 0 of 9 | 9 of 9 |
+| $49.99 | 9 of 9 | 9 of 9 |
+| Original terms ($48 and $55 respectively) | 9 of 9 | 0 of 9 |
+
+These are offline policy scenarios using the same Solana mint data and CoinGecko quotes. The unattended run used the original terms. All 36 original decisions replayed, and the queue recorded no changes after the first check. This short sample does not measure future prices or reliability. To reproduce the comparison, run `python floors.py` from the repository root and open `demo/floors/index.html`. Each check links to its complete JSON.
+
 ## What if the agent cannot verify a mint?
 
 [Replay four consecutive checks](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/watch/timeline.html) from a second run on December 12. The same four example grants ran unattended for 4 minutes and 55 seconds between first and last observations. On check 2, the CoinGecko lookup for BERN failed. The agent stopped relying on the previous mapping and marked the grant for review. Check 3 confirmed the mint again and restored the hold for a 26.9 BERN fee. Check 4 produced no new alert. The other three decisions stayed steady.
@@ -60,7 +73,7 @@ Use either command below to build a portable HTML report. Keep the JSON files be
 ```sh
 python review_page.py demo/observation.json review.html --example
 # Rebuild the published example with its separate, recorded fee check
-python review_page.py demo/observation.json demo/index.html --example --history-page demo/history.html --bern-check demo/bern-settlement.json --timeline-page demo/watch/timeline.html
+python review_page.py demo/observation.json demo/index.html --example --history-page demo/history.html --bern-check demo/bern-settlement.json --timeline-page demo/watch/timeline.html --floor-page demo/floors/index.html
 python review_page.py demo/round-two.json history.html --previous demo/round-one.json --example
 ```
 
