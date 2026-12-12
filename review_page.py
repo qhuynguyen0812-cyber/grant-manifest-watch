@@ -147,7 +147,7 @@ Its balance ended unchanged, even though both transfers incurred fees.</p>
 
 
 def page(bundle, evidence_name, example=False, previous=None, previous_name=None, history_name=None,
-         *, bern_check=None, bern_name=None, timeline_name=None, floor_name=None):
+         *, bern_check=None, bern_name=None, timeline_name=None, floor_name=None, edits_name=None):
     decisions = verify_bundle(bundle)
     panel = ""
     if bern_check is not None:
@@ -155,10 +155,15 @@ def page(bundle, evidence_name, example=False, previous=None, previous_name=None
             raise ValueError("The BERN check requires the recorded example and a filename.")
         panel = bern_panel(bundle, bern_check, bern_name)
     story = ""
+    if edits_name:
+        if not example:
+            raise ValueError("The edit replay belongs to the recorded demo.")
+        story = (f'<p class="note">{link(edits_name, "Why did a passing grant go on hold?")} '
+                 'Compare the old and new award terms at the same price.</p>')
     if floor_name:
         if not example:
             raise ValueError("The floor comparison belongs to the recorded demo.")
-        story = (f'<p class="note">{link(floor_name, "Would 50 tokens cover $50?")} '
+        story += (f'<p class="note">{link(floor_name, "Would 50 tokens cover $50?")} '
                  'Replay nine separate observations. A price rounded to cents can hide a shortfall.</p>')
     snap = bundle["evidence"]["snapshot"]
     grants = {r["id"]: r for r in bundle["evidence"]["manifest"]["grants"]}
@@ -250,6 +255,7 @@ if __name__ == "__main__":
     p.add_argument("--example", action="store_true")
     p.add_argument("--previous", type=Path, help="earlier bundle from the same watch run")
     p.add_argument("--history-page", type=Path, help="link to a separately rendered watch history")
+    p.add_argument("--edits-page", type=Path, help="link to the example with changed grant terms")
     p.add_argument("--floor-page", type=Path, help="link to the example minimum-value comparison")
     p.add_argument("--timeline-page", type=Path, help="link to the replay of a watch run")
     p.add_argument("--bern-check", type=Path, help="recorded demo only, path to the BERN comparison")
@@ -262,5 +268,6 @@ if __name__ == "__main__":
                                   relative(args.history_page) if args.history_page else None,
                                   bern_check=json.loads(args.bern_check.read_bytes()) if args.bern_check else None,
                                   bern_name=relative(args.bern_check) if args.bern_check else None,
+                                  edits_name=relative(args.edits_page) if args.edits_page else None,
                                   floor_name=relative(args.floor_page) if args.floor_page else None,
                                   timeline_name=relative(args.timeline_page) if args.timeline_page else None))

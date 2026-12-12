@@ -90,6 +90,15 @@ def changes(previous, current, grants=()):
     return updated, changed, removed
 
 
+def change_summary(changed, removed):
+    parts = []
+    if changed:
+        parts.append("New or changed: " + ", ".join(changed))
+    if removed:
+        parts.append("Removed: " + ", ".join(removed))
+    return ". ".join(parts) + "." if parts else "No grant changes."
+
+
 def run(manifest_path, output, rounds, interval):
     from review_page import page
 
@@ -122,7 +131,7 @@ def run(manifest_path, output, rounds, interval):
                  "within_policy": [r["id"] for r in rows if r["status"] == "PASS"]}
         atomic_text(run_dir / "queue.json", json.dumps(queue, indent=2) + "\n")
         print(report(bundle), flush=True)
-        print(f"Saved {target}. Changed: {', '.join(changed) or 'none'}.", flush=True)
+        print(f"Saved {target}. {change_summary(changed, removed)}", flush=True)
         print(f"Open {review_path.resolve()} to review this round.", flush=True)
         if i+1 < rounds:
             time.sleep(interval)

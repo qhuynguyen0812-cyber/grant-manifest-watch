@@ -7,8 +7,32 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
-from grantwatch import atomic_text, changes, verify_bundle
+from grantwatch import AWARD_TERMS, atomic_text, changes, verify_bundle
+from policy import amount, inspect
 from review_page import LABELS, h, link
+
+
+def explain_edit(before, after, snapshot):
+    """Compare adjacent manifests using only the later observation for both decisions."""
+    if before is None:
+        return ["Added to the manifest."]
+    if after is None:
+        return ["Removed from the manifest."]
+    labels = {"asset": "CoinGecko ID", "mint": "Proposed mint", **AWARD_TERMS}
+    lines = []
+    for field, label in labels.items():
+        left, right = before[field], after[field]
+        if field in AWARD_TERMS:
+            if amount(left) == amount(right):
+                continue
+        elif left == right:
+            continue
+        lines.append(f"{label} changed from {left} to {right}.")
+    # A recording may not contain a quote or account for a replaced token.
+    if lines and before["mint"] == after["mint"] and before["asset"] == after["asset"]:
+        comparison = inspect(before, snapshot)
+        lines.append(f"Previous terms with this check’s data → {comparison['status']}.")
+    return lines
 
 
 def replay(folder):
@@ -19,6 +43,7 @@ def replay(folder):
         raise ValueError("no watch observations")
     last = None
     previous = {}
+    previous_terms = {}
     observations = []
     for i, path in enumerate(paths, 1):
         if path.is_symlink() or not re.fullmatch(r"[0-9]{4,}-[0-9a-f]{16}\.json", path.name):
@@ -34,7 +59,11 @@ def replay(folder):
         last = stamp
         terms = bundle["evidence"]["manifest"]["grants"]
         previous, changed, removed = changes(previous, rows, terms)
-        observations.append(dict(file=path.name, stamp=stamp, slot=snapshot["chain"].get("slot"),
+        current_terms = {g["id"]: g for g in terms}
+        edits = {key: explain_edit(previous_terms.get(key), current_terms.get(key), snapshot)
+                 for key in changed + removed} if i > 1 else {}
+        previous_terms = current_terms
+        observations.append(dict(file=path.name, stamp=stamp, slot=snapshot["chain"].get("slot"), edits=edits,
                                  rows={r["id"]: r for r in rows}, errors=snapshot.get("errors", {}),
                                  changed=changed if i > 1 else [], removed=removed))
     return observations
@@ -72,11 +101,13 @@ def render(records, *, example=False):
             if i > 1 and (key in o["changed"] or key in o["removed"]):
                 prior = records[i-2]["rows"].get(key, {}).get("status", "ABSENT")
                 transitions.append(f"Check {i} · {prior} → {status}")
+            edit = "".join(f'<span class="edit">{h(line)}</span>' for line in o["edits"].get(key, []))
             steps.append(f'<li class="{status.lower()}"><a href="#check-{i}">Check {i}</a>'
-                         f'<b class="pill">{status}</b><span>{h(reason)}</span><small>{h(value)}</small></li>')
+                         f'<b class="pill">{status}</b><span>{h(reason)}</span><small>{h(value)}</small>{edit}</li>')
         label = "Changed" if key in touched else "Steady" if len(records) > 1 else "First check"
         summary = f'<p class="changes">{h("  /  ".join(transitions))}</p>' if transitions else ""
-        cards.append(f'<article><h3>{h(key)} <small>{label}</small></h3>{summary}<ol>{"".join(steps)}</ol></article>')
+        cards.append(f'<article id="grant-{h(key)}"><h3>{h(key)} <small>{label}</small></h3>'
+                     f'{summary}<ol>{"".join(steps)}</ol></article>')
     evidence = []
     for i, o in enumerate(records, 1):
         slot = o["slot"]
@@ -86,6 +117,11 @@ def render(records, *, example=False):
                         f'<p>{h(issues)}</p>{block} · {link(o["file"], "Evidence JSON")}</section>')
     intro = ('<a href="../index.html">← Review queue</a>'
              '<p>Example grants checked against public data. No payments were sent.</p>') if example else ""
+    note = ""
+    if any(any(o["edits"].values()) for o in records):
+        note = ('<p class="note">Green notes show edits to the grant list. When the asset and mint stay '
+                'the same, the extra verdict applies the previous terms to the new data. '
+                'It is a comparison only and does not change the recorded decision.</p>')
     css = Path(__file__).with_name("report.css").read_text(encoding="utf-8")
     return f"""<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -97,9 +133,10 @@ h3{{font-size:16px;margin:0}}.changes{{font-size:13px;color:#305f54;margin:12px 
 article,section[id]{{border:1px solid #cbd5cd;background:white;padding:18px 20px;border-radius:12px;margin:12px 0}}
 ol{{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:12px;list-style:none;padding:0;margin:18px 0 0}}
 li{{display:grid;align-content:start;justify-items:start;gap:8px;font-size:14px;line-height:1.4;border-left:3px solid #eee;padding-left:12px}}
+li .edit{{color:#174740;background:#ebf6f0;font-size:13px;padding:6px 9px;border-radius:5px;line-height:1.5}}
 li.review{{border-color:#d5a03c}}li.pass{{border-color:#51a383}}li.hold{{border-color:#d77c55}}
 li small{{font:12px/1.45 Consolas,monospace;color:#435c57}}section[id]{{font-size:14px;scroll-margin:20px}}
-section:target{{outline:3px solid #2b7b68}}section p{{margin:7px 0}}
+article[id]{{scroll-margin:20px}}article:target,section:target{{outline:3px solid #2b7b68}}section p{{margin:7px 0}}
 @media(max-width:540px){{article,section[id]{{padding:14px}}li{{grid-template-columns:1fr auto}}li span,li small{{grid-column:1/-1}}
 ol{{grid-template-columns:1fr}}.metric b{{font-size:25px}}}}
 </style>
@@ -110,7 +147,7 @@ ol{{grid-template-columns:1fr}}.metric b{{font-size:25px}}}}
 <div class="metric"><b>{decisions}</b><span>Decisions replayed</span></div>
 <div class="metric review"><b>{issue_count}</b><span>{source_label}</span></div></div>
 <p>Hold blocks a proposal. Review pauses it until the evidence is sufficient. A pass applies only to that check.</p>
-<h2>Grant history</h2><p class="note">Changed grants appear first. Select a check to inspect its source file.</p>
+<h2>Grant history</h2><p class="note">Changed grants appear first. Select a check to inspect its source file.</p>{note}
 {"".join(cards)}
 <h2>Evidence for each check</h2>{"".join(evidence)}
 <footer>Market data by {link("https://www.coingecko.com/en/api","CoinGecko")}. 

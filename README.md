@@ -1,10 +1,29 @@
 # Grant Manifest Watch
 
-A grant organizer can promise a minimum dollar amount or a fee-free award and still send the wrong mint or too few tokens. Grant Manifest Watch checks a proposed batch against those promises before the organizer prepares a transfer. A watch run refreshes public evidence, recomputes each row and writes a queue of decisions that changed.
+Before a Solana grant goes out, will the recipient get the asset and value they were promised? The watcher reads public mint records and CoinGecko prices, checks every grant, and reports what changed. It never asks for a wallet or initiates a payment.
 
-[Open the review queue](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/) · [Compare two recorded checks](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/history.html)
+[Open the review queue](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/) · [Run offline with Python 3.10+](#try-it-offline)
+
+1. **Find the mistake.** Expand **copied-mint**. A row promising USDC points at the PYUSD mint. Compare the expected and supplied addresses.
+2. **Explain a reversal.** [Compare checks 2 and 4](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/edits/timeline.html#grant-travel-grant). The same 50 USDC value produced different decisions. Follow either check to the supporting JSON.
+3. **Test a failure.** [Replay the interrupted lookup](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/watch/timeline.html#grant-zero-fee-award). The watcher pauses a decision when data goes missing and checks again when it returns.
 
 **Would a 1,000 BERN award arrive in full?** The recorded fee leaves 973.1 BERN, so the agent holds the example grant. [Check the fee against real transfers](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/#fee-check) in two mainnet transactions. The same rule accounted for all six balance changes across four transfers, including an account that forwarded everything. These transactions were selected after settlement to check the arithmetic.
+
+## Was it the price or a change in the grant?
+
+[Inspect four checks of an edited grant list](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/edits/timeline.html). Checks 2 and 4 both valued 50 USDC at **49.993600 USD**. The same amount failed a 51 USD minimum and passed a 48 USD minimum. When the asset and mint match, the watcher replays the previous terms against the current observation so a reviewer can isolate the effect of the edit.
+
+For this experiment we edited an example file while the agent was running. The data came from public CoinGecko and Solana reads. The watcher made 15 decisions in four rounds spanning 207 seconds. No transfers were prepared.
+
+| Check | Input change | Travel grant | Copied mint |
+|---|---|---|---|
+| 1 | Start at a $48 minimum | Pass | Hold |
+| 2 | Raise the minimum to $51 | Hold | Hold |
+| 3 | Remove the copied mint row | Hold | Absent |
+| 4 | Restore the original file | Pass | Hold |
+
+Rebuild the comparison with `python timeline.py demo/edits --example`. Removal appears separately in the CLI and the queue. The comparison skips replaced assets and mint addresses because the new snapshot may only cover their replacements.
 
 ## Would 50 tokens cover a $50 promise?
 
@@ -75,7 +94,7 @@ Use either command below to build a portable HTML report. Keep the JSON files be
 ```sh
 python review_page.py demo/observation.json review.html --example
 # Rebuild the published example with its separate, recorded fee check
-python review_page.py demo/observation.json demo/index.html --example --history-page demo/history.html --bern-check demo/bern-settlement.json --timeline-page demo/watch/timeline.html --floor-page demo/floors/index.html
+python review_page.py demo/observation.json demo/index.html --example --history-page demo/history.html --bern-check demo/bern-settlement.json --timeline-page demo/watch/timeline.html --floor-page demo/floors/index.html --edits-page demo/edits/timeline.html
 python review_page.py demo/round-two.json history.html --previous demo/round-one.json --example
 ```
 

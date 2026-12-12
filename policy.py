@@ -25,7 +25,7 @@ def amount(value):
 def check_manifest(doc):
     rows = doc.get("grants") if isinstance(doc, dict) else None
     if not isinstance(rows, list) or not 1 <= len(rows) <= 50:
-        raise ValueError("provide 1â€“50 grant rows")
+        raise ValueError("provide 1 to 50 grant rows")
     seen = set()
     for row in rows:
         if not isinstance(row, dict) or set(row) != {
