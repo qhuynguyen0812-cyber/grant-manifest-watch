@@ -64,8 +64,66 @@ def watch_delta(bundle, previous, previous_name):
             f'{link(previous_name, "Previous evidence JSON")}</p></section>')
 
 
-def page(bundle, evidence_name, example=False, previous=None, previous_name=None, history_name=None):
+def bern_panel(bundle, check, filename):
+    # Build the optional panel for the recorded example only.
+    import hashlib
+    import json
+    from collections import Counter
+    from decimal import Decimal
+    from policy import inspect
+    from verify_bern_example import SIGNATURES
+
+    snap = bundle["evidence"]["snapshot"]
+    row = next((g for g in bundle["evidence"]["manifest"]["grants"] if g["id"] == "zero-fee-award"), None)
+    txs = check["transactions"]
+    if (row is None or check["bundle_sha256"] != bundle["sha256"] or check["mint"] != row["mint"]
+            or check["observation_slot"] != snap["chain"]["slot"]
+            or tuple(tx["signature"] for tx in txs) != SIGNATURES):
+        raise ValueError("The fee check belongs to a different observation.")
+    decimals = inspect(row, snap)["decimals"]
+    links = []
+    transfers = balances = 0
+    for tx in txs:
+        if tx["slot"] <= check["observation_slot"] or not tx["transfers"]:
+            raise ValueError("Expected a later transfer.")
+        expected = Counter()
+        for item in tx["transfers"]:
+            gross = int(item["gross_units"])
+            tokens = format(Decimal(gross).scaleb(-decimals), "f")
+            fee = int(inspect({**row, "tokens": tokens}, snap)["fee_units"])
+            if str(fee) != item["predicted_fee_units"]:
+                raise ValueError("Fee differs from recorded policy.")
+            expected[item["source"]] -= gross
+            expected[item["destination"]] += gross - fee
+            transfers += 1
+        changes = tx["account_deltas"]
+        if len(changes) != len(expected) or {a["account"] for a in changes} != set(expected):
+            raise ValueError("Missing or repeated balance record.")
+        for a in changes:
+            if not str(expected[a["account"]]) == a["predicted_units"] == a["observed_units"]:
+                raise ValueError("Recorded balance change differs.")
+            balances += 1
+        links.append(link("https://explorer.solana.com/tx/" + tx["signature"], f"Slot {tx['slot']:,}"))
+    # Bind the narrative to the exact two replays, even for coordinated edits to the inputs.
+    encoded = json.dumps(check, sort_keys=True, separators=(",", ":")).encode()
+    if hashlib.sha256(encoded).hexdigest() != "8657529ea804d735f708e906509d86731173454e395f2a2893576c8bde9c8553":
+        raise ValueError("The comparison differs from the archived BERN example.")
+    return f'''<section class="history" id="fee-check"><h2>Did the fee match on Solana?</h2>
+<p>The fee rule behind <b>zero-fee-award</b> matched <b>{balances} account balance changes</b>
+across <b>{transfers} transfers</b>. One account forwarded everything it received.
+Its balance ended unchanged, even though both transfers incurred fees.</p>
+<p>We selected two public transactions after settlement to check the math. The grants in this queue are examples.</p>
+<p>{' · '.join(links)} · {link(filename, "Compare the numbers (JSON)")}</p></section>'''
+
+
+def page(bundle, evidence_name, example=False, previous=None, previous_name=None, history_name=None,
+         *, bern_check=None, bern_name=None):
     decisions = verify_bundle(bundle)
+    panel = ""
+    if bern_check is not None:
+        if not example or not bern_name:
+            raise ValueError("The BERN check requires the recorded example and a filename.")
+        panel = bern_panel(bundle, bern_check, bern_name)
     snap = bundle["evidence"]["snapshot"]
     grants = {r["id"]: r for r in bundle["evidence"]["manifest"]["grants"]}
     at = datetime.fromtimestamp(snap["captured_at"], timezone.utc).strftime("%d %b %Y · %H:%M UTC")
@@ -127,7 +185,7 @@ def page(bundle, evidence_name, example=False, previous=None, previous_name=None
 <header><div class="brand"><i aria-hidden="true"></i> Grant Manifest Watch</div><span class="network">Solana mainnet</span></header>
 <main><section class="head"><div><h1>Grant review queue</h1><p class="stamp">{h(at)} &nbsp; / &nbsp; {slot_label}</p></div>
 <div class="actions">{history_link}<a class="download" download href="{h(evidence_name)}">Evidence JSON ↓</a></div></section>
-{fixture}<section class="metrics" aria-label="Policy decisions">{metrics}</section>{delta}{errors}
+{fixture}<section class="metrics" aria-label="Policy decisions">{metrics}</section>{delta}{errors}{panel}
 <div class="subhead"><h2>Proposed grants</h2><div class="filters" aria-label="Filter grants">
 <button aria-pressed="true" data-filter="all">All</button><button aria-pressed="false" data-filter="attention">Needs attention</button>
 </div></div><section class="rows">{''.join(cards)}</section><p id="empty" hidden>Every row is within policy.</p>
@@ -151,10 +209,13 @@ if __name__ == "__main__":
     p.add_argument("--example", action="store_true")
     p.add_argument("--previous", type=Path, help="earlier bundle from the same watch run")
     p.add_argument("--history-page", type=Path, help="link to a separately rendered watch history")
+    p.add_argument("--bern-check", type=Path, help="recorded demo only, path to the BERN comparison")
     args = p.parse_args()
     def relative(path):
         return quote(Path(os.path.relpath(path.resolve(), args.output.resolve().parent)).as_posix())
     previous = json.loads(args.previous.read_bytes()) if args.previous else None
     atomic_text(args.output, page(json.loads(args.bundle.read_bytes()), relative(args.bundle), args.example,
                                   previous, relative(args.previous) if previous else None,
-                                  relative(args.history_page) if args.history_page else None))
+                                  relative(args.history_page) if args.history_page else None,
+                                  bern_check=json.loads(args.bern_check.read_bytes()) if args.bern_check else None,
+                                  bern_name=relative(args.bern_check) if args.bern_check else None))

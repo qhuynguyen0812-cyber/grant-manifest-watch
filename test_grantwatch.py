@@ -24,6 +24,37 @@ class GrantTest(unittest.TestCase):
         self.grants = self.bundle["evidence"]["manifest"]["grants"]
         self.travel, self.wrong, self.floor, self.bern = self.grants
 
+    def test_settled_fee_panel_is_opt_in_and_links_both_transactions(self):
+        from review_page import page
+        check = json.loads(DEMO.with_name("bern-settlement.json").read_bytes())
+        self.assertNotIn('id="fee-check"', page(self.bundle, "observation.json", True))
+        html = page(self.bundle, "observation.json", True, bern_check=check, bern_name="bern-settlement.json")
+        self.assertIn("6 account balance changes", html)
+        self.assertIn("4 transfers", html)
+        for tx in check["transactions"]:
+            self.assertIn("https://explorer.solana.com/tx/" + tx["signature"], html)
+
+    def test_reject_misleading_comparison(self):
+        from review_page import page
+        check = json.loads(DEMO.with_name("bern-settlement.json").read_bytes())
+        def render(example=True):
+            return page(self.bundle, "observation.json", example, bern_check=check, bern_name="result.json")
+        with self.assertRaises(ValueError):
+            render(False)
+        for field in ("bundle_sha256", "mint", "observation_slot"):
+            with patch.dict(check, {field: "other"}), self.assertRaises(ValueError):
+                render()
+        tx = check["transactions"][0]
+        for obj, key in [(tx, "signature"), (tx["transfers"][0], "predicted_fee_units"),
+                         (tx["account_deltas"][0], "observed_units")]:
+            with patch.dict(obj, {key: "1"}), self.assertRaises(ValueError):
+                render()
+        with patch.dict(tx, {"slot": tx["slot"] + 1}), self.assertRaises(ValueError):
+            render()
+        tx["account_deltas"].pop()
+        with self.assertRaises(ValueError):
+            render()
+
     def test_real_example_replays(self):
         statuses = [r["status"] for r in grantwatch.verify_bundle(self.bundle)]
         self.assertEqual(statuses, ["PASS", "HOLD", "HOLD", "HOLD"])

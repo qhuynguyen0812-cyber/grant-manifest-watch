@@ -4,6 +4,8 @@ A grant organizer can promise a minimum dollar amount or a fee-free award and st
 
 [Open the review queue](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/) · [Compare two recorded checks](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/history.html)
 
+**Would a 1,000 BERN award arrive in full?** The recorded fee leaves 973.1 BERN, so the agent holds the example grant. [Check the fee against real transfers](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/#fee-check) in two mainnet transactions. The same rule accounted for all six balance changes across four transfers, including an account that forwarded everything. These transactions were selected after settlement to check the arithmetic.
+
 ## Try it offline
 
 Use Python 3.10 or newer. The agent uses the Python standard library. Clone the repository and run these commands from its root.
@@ -51,6 +53,8 @@ Use either command below to build a portable HTML report. Keep the JSON files be
 
 ```sh
 python review_page.py demo/observation.json review.html --example
+# Rebuild the published example with its separate, recorded fee check
+python review_page.py demo/observation.json demo/index.html --example --history-page demo/history.html --bern-check demo/bern-settlement.json
 python review_page.py demo/round-two.json history.html --previous demo/round-one.json --example
 ```
 
