@@ -5,6 +5,7 @@ import argparse
 import json
 import re
 from datetime import datetime, timezone
+from decimal import Decimal
 from pathlib import Path
 
 from grantwatch import AWARD_TERMS, atomic_text, changes, verify_bundle
@@ -63,7 +64,8 @@ def replay(folder):
         edits = {key: explain_edit(previous_terms.get(key), current_terms.get(key), snapshot)
                  for key in changed + removed} if i > 1 else {}
         previous_terms = current_terms
-        observations.append(dict(file=path.name, stamp=stamp, slot=snapshot["chain"].get("slot"), edits=edits,
+        observations.append(dict(file=path.name, stamp=stamp, slot=snapshot["chain"].get("slot"),
+                                 terms=current_terms, edits=edits,
                                  rows={r["id"]: r for r in rows}, errors=snapshot.get("errors", {}),
                                  changed=changed if i > 1 else [], removed=removed))
     return observations
@@ -71,6 +73,23 @@ def replay(folder):
 
 def time_label(stamp):
     return datetime.fromtimestamp(stamp, timezone.utc).strftime("%d %b %Y · %H:%M:%S")
+
+
+def policy_comparison(row, terms):
+    """Display the exact limits used for this check, including equality and unavailable prices."""
+    if "net_tokens" not in row:
+        return ""
+    fee = row["fee_tokens"]
+    cap = terms["maximum_token_fee"]
+    lines = []
+    if row["fee_units"] != "0" or amount(cap):
+        sign = ">" if Decimal(fee) > amount(cap) else "≤"
+        lines.append(f"Fee {fee} {sign} {cap} token cap")
+    if "net_usd" in row:
+        net, floor = row["net_usd"], terms["minimum_net_usd"]
+        sign = "<" if Decimal(net) < amount(floor) else "≥"
+        lines.append(f"${net} {sign} ${floor} minimum")
+    return "".join(f'<span class="comparison">{h(line)}</span>' for line in lines)
 
 
 def render(records, *, example=False):
@@ -94,16 +113,13 @@ def render(records, *, example=False):
                     reason = "Mint lookup unavailable"
                 if "net_tokens" in row:
                     value = f'{row["net_tokens"]} {row["asset"]} net'
-                    if "net_usd" in row:
-                        value += f' · ${row["net_usd"]}'
-                    elif row["fee_units"] != "0":
-                        value += f' · {row["fee_tokens"]} fee'
+            comparison = policy_comparison(row, o["terms"][key]) if row else ""
             if i > 1 and (key in o["changed"] or key in o["removed"]):
                 prior = records[i-2]["rows"].get(key, {}).get("status", "ABSENT")
                 transitions.append(f"Check {i} · {prior} → {status}")
             edit = "".join(f'<span class="edit">{h(line)}</span>' for line in o["edits"].get(key, []))
             steps.append(f'<li class="{status.lower()}"><a href="#check-{i}">Check {i}</a>'
-                         f'<b class="pill">{status}</b><span>{h(reason)}</span><small>{h(value)}</small>{edit}</li>')
+                         f'<b class="pill">{status}</b><span>{h(reason)}</span><small>{h(value)}</small>{comparison}{edit}</li>')
         label = "Changed" if key in touched else "Steady" if len(records) > 1 else "First check"
         summary = f'<p class="changes">{h("  /  ".join(transitions))}</p>' if transitions else ""
         cards.append(f'<article id="grant-{h(key)}"><h3>{h(key)} <small>{label}</small></h3>'
@@ -133,6 +149,7 @@ h3{{font-size:16px;margin:0}}.changes{{font-size:13px;color:#305f54;margin:12px 
 article,section[id]{{border:1px solid #cbd5cd;background:white;padding:18px 20px;border-radius:12px;margin:12px 0}}
 ol{{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:12px;list-style:none;padding:0;margin:18px 0 0}}
 li{{display:grid;align-content:start;justify-items:start;gap:8px;font-size:14px;line-height:1.4;border-left:3px solid #eee;padding-left:12px}}
+li .comparison{{font:600 13px/1.45 system-ui;font-variant-numeric:tabular-nums;color:#213f39}}
 li .edit{{color:#174740;background:#ebf6f0;font-size:13px;padding:6px 9px;border-radius:5px;line-height:1.5}}
 li.review{{border-color:#d5a03c}}li.pass{{border-color:#51a383}}li.hold{{border-color:#d77c55}}
 li small{{font:12px/1.45 Consolas,monospace;color:#435c57}}section[id]{{font-size:14px;scroll-margin:20px}}

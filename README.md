@@ -12,7 +12,7 @@ Before a Solana grant goes out, will the recipient get the asset and value they 
 
 ## Was it the price or a change in the grant?
 
-[Inspect four checks of an edited grant list](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/edits/timeline.html). Checks 2 and 4 both valued 50 USDC at **49.993600 USD**. The same amount failed a 51 USD minimum and passed a 48 USD minimum. When the asset and mint match, the watcher replays the previous terms against the current observation so a reviewer can isolate the effect of the edit.
+[Inspect four checks of an edited grant list](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/edits/timeline.html). Checks 2 and 4 both valued 50 USDC at **49.993600 USD**. The same amount failed a 51 USD minimum and passed a 48 USD minimum. Each card compares the unrounded value with the minimum in effect at that check. The [50 PYUSD grant](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/edits/timeline.html#grant-usd-floor) in this run required 55 USD. When the asset and mint match, the watcher replays the previous terms against the current observation so a reviewer can isolate the effect of the edit.
 
 For this experiment we edited an example file while the agent was running. The data came from public CoinGecko and Solana reads. The watcher made 15 decisions in four rounds spanning 207 seconds. No transfers were prepared.
 

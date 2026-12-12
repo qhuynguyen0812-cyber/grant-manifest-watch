@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 from grantwatch import change_summary, digest, run
-from timeline import explain_edit, render, replay
+from timeline import explain_edit, policy_comparison, render, replay
 
 WATCH = Path(__file__).parent / "demo" / "watch"
 
@@ -140,6 +140,34 @@ class ReplayTests(unittest.TestCase):
             self.assertEqual(markup.count(f'id="grant-{grant}"'), 1)
             self.assertIn(f"{directory}/timeline.html#grant-{grant}",
                           (WATCH.parents[1] / "README.md").read_text("utf-8"))
+
+    def test_limits_belong_to_each_check_and_each_grant(self):
+        page = render(replay(WATCH.parent / "edits"))
+        self.assertEqual(page.count("$49.993600 &lt; $51 minimum"), 1)
+        self.assertEqual(page.count("$49.993600 ≥ $48 minimum"), 1)
+        self.assertEqual(page.count("$50.0 &lt; $55 minimum"), 4)
+        self.assertEqual(page.count("Fee 26.9 &gt; 0 token cap"), 4)
+
+    def test_exact_floor_equal_and_one_small_unit_below(self):
+        record = replay(WATCH.parent / "edits")[0]
+        terms = dict(record["terms"]["usd-floor"], minimum_net_usd="50")
+        row = record["rows"]["usd-floor"]
+        self.assertIn("$50.0 ≥ $50 minimum", policy_comparison(row, terms))
+        below = "49." + "9" * 36
+        self.assertIn(f"${below} &lt; $50 minimum", policy_comparison(dict(row, net_usd=below), terms))
+
+    def test_missing_data_never_looks_like_a_usd_comparison(self):
+        record = replay(WATCH)[1]
+        self.assertEqual(policy_comparison(record["rows"]["zero-fee-award"],
+                                           record["terms"]["zero-fee-award"]), "")
+        record = replay(WATCH)[0]
+        row = record["rows"]["zero-fee-award"]
+        self.assertNotIn("minimum", policy_comparison(row, record["terms"]["zero-fee-award"]))
+
+    def test_reports_match_the_two_archived_runs(self):
+        for folder in (WATCH, WATCH.parent / "edits"):
+            self.assertEqual(render(replay(folder), example=True),
+                             (folder / "timeline.html").read_text("utf-8"))
 
     def test_same_recorded_price_different_floors(self):
         data = replay(WATCH.parent / "edits")
