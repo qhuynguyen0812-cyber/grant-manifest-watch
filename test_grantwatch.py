@@ -34,6 +34,26 @@ class GrantTest(unittest.TestCase):
         for tx in check["transactions"]:
             self.assertIn("https://explorer.solana.com/tx/" + tx["signature"], html)
 
+    def test_trace_preserves_bern_precision_and_forwarding(self):
+        from review_page import page
+        proof = json.loads(DEMO.with_name("bern-settlement.json").read_bytes())
+        html = page(self.bundle, "observation.json", True, bern_check=proof, bern_name="check.json")
+        self.assertEqual(html.count('<details class="trace">'), 2)
+        self.assertIn("1172.43209 sent − 31.53843 fee = <strong>1140.89366 received", html)
+        self.assertIn("1140.89366 sent − 30.69004 fee = <strong>1110.20362 received", html)
+        self.assertIn("<td>0.00000</td><td>0.00000</td>", html)
+        self.assertIn("<td>-1715.80042</td><td>-1715.80042</td>", html)
+        self.assertIn("360.31811 sent − 9.69256 fee = <strong>350.62555 received", html)
+
+    def test_history_has_its_own_heading_without_demo_transfers(self):
+        from review_page import page
+        old, new = (json.loads(DEMO.with_name(name).read_bytes())
+                    for name in ("round-one.json", "round-two.json"))
+        html = page(new, "round-two.json", True, old, "round-one.json")
+        self.assertIn("<h1>Watch history</h1>", html)
+        self.assertIn("<title>Watch history · Grant Manifest Watch</title>", html)
+        self.assertNotIn('class="trace"', html)
+
     def test_reject_misleading_comparison(self):
         from review_page import page
         check = json.loads(DEMO.with_name("bern-settlement.json").read_bytes())

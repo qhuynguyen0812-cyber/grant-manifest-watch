@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="data:,"><title>Grant Manifest Watch · Review queue</title><style>*{box-sizing:border-box} :root{font-family:"Segoe UI",Roboto,Arial,sans-serif;color:#1d3434;background:#f7f8f4}
+<link rel="icon" href="data:,"><title>Grant review queue · Grant Manifest Watch</title><style>*{box-sizing:border-box} :root{font-family:"Segoe UI",Roboto,Arial,sans-serif;color:#1d3434;background:#f7f8f4}
 body{margin:0}header{background:#143c38;color:#f2fbf4;padding:17px max(5vw,24px);display:flex;align-items:center;justify-content:space-between;gap:18px}
 .brand{font-weight:650;font-size:18px;display:flex;gap:12px;align-items:center}.brand i{width:20px;height:20px;display:inline-block;background:repeating-linear-gradient(135deg,#92e7b2 0 4px,transparent 4px 7px);border-radius:4px}
 .network{font:13px Consolas,monospace;color:#c7e5d9}main{max-width:1000px;margin:auto;padding:44px 28px}.head,.subhead,summary,.filters,.metrics{display:flex;align-items:center}.head,.subhead{justify-content:space-between;gap:16px}.head h1{font:500 clamp(32px,5vw,52px)/1.12 Georgia,serif;letter-spacing:-1.8px;margin:0 0 12px}
@@ -11,6 +11,18 @@ a{color:#176356;text-underline-offset:3px}.stamp,.note,footer,.links,.identity s
 
 .actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:14px}.history,aside{margin:20px 0;padding:14px 18px;background:#fff;border:1px solid #cbd5cd;border-radius:10px}.history h2{margin:0;font-size:18px}.history li,.history p,aside li{font-size:14px;line-height:1.6}.history p{margin:0}.history ul,aside ul{padding-left:20px}
 @media(max-width:650px){.actions{margin-top:14px}.actions .download{margin:0}}
+.trace{margin:10px 0;border-top:1px solid #dae4dd;font-variant-numeric:tabular-nums}
+.trace summary{display:list-item;list-style:revert;color:#145448;font-size:15px;font-weight:650;padding:12px 0}
+.trace summary::-webkit-details-marker{display:inline-block}
+.trace ol{padding-left:22px;margin:8px 0 14px}
+.trace li+li{margin-top:8px}.trace li span{display:block}
+.trace strong{color:#105142;background:#e6f7ea;padding:1px 3px}
+.trace table{width:100%;max-width:590px;border-collapse:collapse;font-size:14px}
+.trace caption{text-align:left;font-weight:bold;padding-bottom:6px}
+.trace th,.trace td{border-bottom:1px solid #e0e9e3;padding:7px 4px;text-align:right}
+.trace th:first-child{text-align:left;font-weight:500}
+.trace thead{background:#eff6f0}
+@media(max-width:440px){.trace table{font-size:12px}.trace th,.trace td{padding:7px 1px}}
 </style>
 <header><div class="brand"><i aria-hidden="true"></i> Grant Manifest Watch</div><span class="network">Solana mainnet</span></header>
 <main><section class="head"><div><h1>Grant review queue</h1><p class="stamp">10 Dec 2026 · 17:50 UTC &nbsp; / &nbsp; <a href="https://explorer.solana.com/block/479889813" rel="noreferrer">Finalized slot 479,889,813</a></p></div>
@@ -19,7 +31,29 @@ a{color:#176356;text-underline-offset:3px}.stamp,.note,footer,.links,.identity s
 <p>The fee rule behind <b>zero-fee-award</b> matched <b>6 account balance changes</b>
 across <b>4 transfers</b>. One account forwarded everything it received.
 Its balance ended unchanged, even though both transfers incurred fees.</p>
-<p>We selected two public transactions after settlement to check the math. The grants in this queue are examples.</p>
+<p>These are public transactions selected after settlement. The grants in the queue are examples.</p>
+<details class="trace"><summary>Trace the forwarded amount</summary>
+    <p>Slot 480,499,806 · BERN amounts</p>
+    <ol><li><b>Ft1U…XUWN → 2DwA…FtXp</b>
+            <span>1172.43209 sent − 31.53843 fee = <strong>1140.89366 received</strong></span></li><li><b>2DwA…FtXp → GtDt…RGB1</b>
+            <span>1140.89366 sent − 30.69004 fee = <strong>1110.20362 received</strong></span></li></ol>
+    <table><caption>Net change per token account (BERN)</caption>
+    <thead><tr><th scope="col">Account</th><th scope="col">Expected</th><th scope="col">Observed</th></tr></thead>
+    <tbody><tr><th scope="row">2DwA…FtXp</th>
+        <td>0.00000</td><td>0.00000</td></tr><tr><th scope="row">Ft1U…XUWN</th>
+        <td>-1172.43209</td><td>-1172.43209</td></tr><tr><th scope="row">GtDt…RGB1</th>
+        <td>1110.20362</td><td>1110.20362</td></tr></tbody></table></details>
+<details class="trace"><summary>Trace the split payment</summary>
+    <p>Slot 480,492,603 · BERN amounts</p>
+    <ol><li><b>4DoH…9nWf → Ft1U…XUWN</b>
+            <span>1355.48231 sent − 36.46248 fee = <strong>1319.01983 received</strong></span></li><li><b>4DoH…9nWf → EqGU…SwrL</b>
+            <span>360.31811 sent − 9.69256 fee = <strong>350.62555 received</strong></span></li></ol>
+    <table><caption>Net change per token account (BERN)</caption>
+    <thead><tr><th scope="col">Account</th><th scope="col">Expected</th><th scope="col">Observed</th></tr></thead>
+    <tbody><tr><th scope="row">4DoH…9nWf</th>
+        <td>-1715.80042</td><td>-1715.80042</td></tr><tr><th scope="row">EqGU…SwrL</th>
+        <td>350.62555</td><td>350.62555</td></tr><tr><th scope="row">Ft1U…XUWN</th>
+        <td>1319.01983</td><td>1319.01983</td></tr></tbody></table></details>
 <p><a href="https://explorer.solana.com/tx/5XUswTJ8a8v7PLXCewHjK5LBdk6fK3uS3iH5ZVKgQH45F3Lz93EsRdgvp8JbNEzW3gAfP7MWPoPZJELXoSreCC3c" rel="noreferrer">Slot 480,492,603</a> · <a href="https://explorer.solana.com/tx/JjATa6c8aZ9cxr8nZrJc7EjEtLm8Cf4Es4zpeh8r9jSbtLZShqrSzWK4Fka8BdtEvdnBf7gRA23LbUwrvRbzqZz" rel="noreferrer">Slot 480,499,806</a> · <a href="bern-settlement.json" rel="noreferrer">Compare the numbers (JSON)</a></p></section>
 <div class="subhead"><h2>Proposed grants</h2><div class="filters" aria-label="Filter grants">
 <button aria-pressed="true" data-filter="all">All</button><button aria-pressed="false" data-filter="attention">Needs attention</button>

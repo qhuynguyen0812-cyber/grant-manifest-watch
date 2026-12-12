@@ -64,6 +64,34 @@ def watch_delta(bundle, previous, previous_name):
             f'{link(previous_name, "Previous evidence JSON")}</p></section>')
 
 
+def transfer_details(tx, decimals, label):
+    # These two examples are pinned by bern_panel before any text is rendered.
+    from decimal import Decimal
+
+    def units(value):
+        return format(Decimal(value).scaleb(-decimals), f'.{decimals}f')
+
+    def account(key):
+        return h(key[:4] + '…' + key[-4:])
+
+    legs = []
+    for item in tx['transfers']:
+        gross, fee = int(item['gross_units']), int(item['predicted_fee_units'])
+        legs.append(f'''<li><b>{account(item["source"])} → {account(item["destination"])}</b>
+            <span>{units(gross)} sent − {units(fee)} fee = <strong>{units(gross-fee)} received</strong></span></li>''')
+    balances = ''.join(
+        f'''<tr><th scope="row">{account(row['account'])}</th>
+        <td>{units(row['predicted_units'])}</td><td>{units(row['observed_units'])}</td></tr>'''
+        for row in tx['account_deltas']
+    )
+    return f'''<details class="trace"><summary>{h(label)}</summary>
+    <p>Slot {tx['slot']:,} · BERN amounts</p>
+    <ol>{''.join(legs)}</ol>
+    <table><caption>Net change per token account (BERN)</caption>
+    <thead><tr><th scope="col">Account</th><th scope="col">Expected</th><th scope="col">Observed</th></tr></thead>
+    <tbody>{balances}</tbody></table></details>'''
+
+
 def bern_panel(bundle, check, filename):
     # Build the optional panel for the recorded example only.
     import hashlib
@@ -112,7 +140,9 @@ def bern_panel(bundle, check, filename):
 <p>The fee rule behind <b>zero-fee-award</b> matched <b>{balances} account balance changes</b>
 across <b>{transfers} transfers</b>. One account forwarded everything it received.
 Its balance ended unchanged, even though both transfers incurred fees.</p>
-<p>We selected two public transactions after settlement to check the math. The grants in this queue are examples.</p>
+<p>These are public transactions selected after settlement. The grants in the queue are examples.</p>
+{transfer_details(txs[1], decimals, "Trace the forwarded amount")}
+{transfer_details(txs[0], decimals, "Trace the split payment")}
 <p>{' · '.join(links)} · {link(filename, "Compare the numbers (JSON)")}</p></section>'''
 
 
@@ -177,6 +207,8 @@ def page(bundle, evidence_name, example=False, previous=None, previous_name=None
     metrics = "".join(f'<div class="metric {s.lower()}"><b>{sum(r["status"]==s for r in decisions)}</b><span>{title}</span></div>'
                       for s, title in (("HOLD","Hold"),("REVIEW","Needs review"),("PASS","Within policy")))
     css = Path(__file__).with_name("report.css").read_text(encoding="utf-8")
+    if panel:
+        css += Path(__file__).with_name("trace.css").read_text(encoding="utf-8")
     slot = snap["chain"].get("slot")
     epoch = snap["chain"].get("epoch")
     slot_label = link("https://explorer.solana.com/block/"+str(slot), f"Finalized slot {slot:,}") if slot else "Chain evidence unavailable"
@@ -188,10 +220,11 @@ def page(bundle, evidence_name, example=False, previous=None, previous_name=None
     history_link = link(history_name, "Watch history") if history_name else ""
     if timeline_name:
         history_link += link(timeline_name, "Replay checks")
+    title = "Watch history" if previous is not None else "Grant review queue"
     return f'''<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="data:,"><title>Grant Manifest Watch · Review queue</title><style>{css}</style>
+<link rel="icon" href="data:,"><title>{title} · Grant Manifest Watch</title><style>{css}</style>
 <header><div class="brand"><i aria-hidden="true"></i> Grant Manifest Watch</div><span class="network">Solana mainnet</span></header>
-<main><section class="head"><div><h1>Grant review queue</h1><p class="stamp">{h(at)} &nbsp; / &nbsp; {slot_label}</p></div>
+<main><section class="head"><div><h1>{title}</h1><p class="stamp">{h(at)} &nbsp; / &nbsp; {slot_label}</p></div>
 <div class="actions">{history_link}<a class="download" download href="{h(evidence_name)}">Evidence JSON ↓</a></div></section>
 {fixture}<section class="metrics" aria-label="Policy decisions">{metrics}</section>{story}{delta}{errors}{panel}
 <div class="subhead"><h2>Proposed grants</h2><div class="filters" aria-label="Filter grants">
