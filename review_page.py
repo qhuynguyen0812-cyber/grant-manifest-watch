@@ -226,6 +226,9 @@ def page(bundle, evidence_name, example=False, previous=None, previous_name=None
     epoch = snap["chain"].get("epoch")
     slot_label = link("https://explorer.solana.com/block/"+str(slot), f"Finalized slot {slot:,}") if slot else "Chain evidence unavailable"
     fixture = "<p class='note'>Sample grants with recorded market and mint data. Open a row to check the decision.</p>" if example else ""
+    if boundary_name:
+        fixture = ('<p class="note">Sample grants from a recorded check. Open any row for evidence. '
+                   + link(boundary_name + "#recovery", "See how the agent handled a missing price →") + '</p>')
     errors = "".join(f"<li>{h(source)} · {h(message)}</li>" for source, message in snap.get("errors",{}).items())
     if errors:
         errors = "<aside><strong>Unavailable sources</strong><ul>"+errors+"</ul></aside>"

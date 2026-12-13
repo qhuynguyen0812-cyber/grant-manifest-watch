@@ -6,7 +6,7 @@ import unittest
 from copy import deepcopy
 from pathlib import Path
 
-from boundary import FOLDER, TARGETS, audit, crosscheck, render
+from boundary import FOLDER, TARGETS, audit, crosscheck, render, recovery
 from review_page import page
 
 
@@ -32,6 +32,36 @@ class BoundaryTest(unittest.TestCase):
         bad[7]["errors"].clear()
         with self.assertRaises(ValueError):
             render(bad)
+
+    def test_recovery_evidence(self):
+        html = recovery(self.run_data)
+        self.assertIn("$0.001200 short", html)
+        self.assertIn("HTTP 429", html)
+        for i in (7, 8, 9):
+            self.assertIn(f'href="#check-{i}"', html)
+        self.assertEqual(html.count("<li "), 3)
+        self.assertIn('href="boundary/index.html#recovery"',
+                      page(self.example, "demo.json", True, boundary_name="boundary/index.html"))
+        self.assertNotIn("#recovery", page(self.example, "demo.json"))
+
+    def test_recovery_rejects_misleading_inputs(self):
+        for key, value in (("quote_usd", "1.0"), ("net_usd", "50.0"), ("status", "PASS")):
+            bad = deepcopy(self.run_data)
+            bad[7]["rows"]["usd-floor"][key] = value
+            with self.assertRaises(ValueError):
+                recovery(bad)
+        bad = deepcopy(self.run_data)
+        bad[8]["terms"]["usd-floor"]["minimum_net_usd"] = "49"
+        with self.assertRaises(ValueError):
+            recovery(bad)
+
+    def test_recovery_gap_uses_full_precision(self):
+        modified = deepcopy(self.run_data)
+        modified[8]["rows"]["usd-floor"]["net_usd"] = "49.99999999"
+        self.assertIn("$0.00000001 short", recovery(modified))
+        modified[8]["rows"]["usd-floor"]["net_usd"] = "50"
+        with self.assertRaises(ValueError):
+            recovery(modified)
 
     def test_truncated_tail(self):
         with tempfile.TemporaryDirectory() as d:

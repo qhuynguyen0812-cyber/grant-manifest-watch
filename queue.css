@@ -1,5 +1,6 @@
 /* The decisions come first and remain usable on a narrow screen. */
 .queue main{padding-top:32px}
+.queue main>.note a{font-weight:600}
 .queue .metrics{margin:20px 0 14px}
 .queue .subhead{margin:0 0 10px}
 .queue .actions{gap:12px}

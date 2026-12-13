@@ -91,6 +91,40 @@ def cell(row, previous):
             f'<span>{h(exact)}</span></td>')
 
 
+def recovery(run):
+    """Explain one interruption using the audited observations, without a new API call."""
+    before, missing, after = run[6:9]
+    grant_id = "usd-floor"
+    rows = [s["rows"][grant_id] for s in (before, missing, after)]
+    if ([r["status"] for r in rows] != ["PASS", "REVIEW", "HOLD"]
+            or missing["errors"].get("quotes") != "HTTP 429"
+            or "net_usd" in rows[1] or "quote_usd" in rows[1]
+            or any(step["terms"][grant_id] != before["terms"][grant_id] for step in (missing, after))):
+        raise ValueError("unexpected PYUSD recovery sequence")
+    terms = before["terms"][grant_id]
+    floor = Decimal(terms["minimum_net_usd"])
+    gap = floor - Decimal(rows[2]["net_usd"])
+    if (terms["asset"] != "paypal-usd" or Decimal(terms["tokens"]) != 50 or floor != 50
+            or Decimal(rows[0]["net_usd"]) != floor or gap <= 0):
+        raise ValueError("unexpected example amounts")
+    labels = ("Met the minimum", "No price available", "Below the minimum")
+    amounts = (f"${floor:.6f}", "HTTP 429", "$" + rows[2]["net_usd"])
+    parts = []
+    for n, row in enumerate(rows):
+        state = row["status"]
+        step = run[6 + n]
+        stamp = datetime.fromtimestamp(step["stamp"], timezone.utc).strftime("%H:%M:%S")
+        parts.append(f'<li class="{state.lower()}"><a aria-label="Check {n+7} in the comparison table" href="#check-{n+7}">Check {n+7}</a>'
+                     f'<time>{stamp} UTC</time><b>{state}</b><span>{h(amounts[n])}</span>'
+                     f'<small>{labels[n]}</small></li>')
+    day = datetime.fromtimestamp(before["stamp"], timezone.utc).strftime("%d %b %Y")
+    return (f'<section id="recovery" aria-labelledby="why"><h2 id="why">One grant, three decisions</h2>'
+            f'<p>On {day}, the agent checked the same 50 PYUSD against a $50 minimum.</p>'
+            f'<ol>{"".join(parts)}</ol><p>When CoinGecko rate-limited the request, the agent discarded '
+            f'the earlier pass. The next price left the grant <strong>${gap:f} short</strong>. '
+            f'Choose a check to compare both grants and inspect the source JSON.</p></section>')
+
+
 def render(run):
     if (run[7]["errors"].get("quotes") != "HTTP 429" or run[8]["errors"]
             or any(run[7]["rows"][k]["status"] != "REVIEW" or run[8]["rows"][k]["status"] != "HOLD"
@@ -129,6 +163,16 @@ caption{{text-align:left;margin-bottom:8px}}th,td{{padding:10px 16px;text-align:
 thead{{background:#e4efe9}}span,time{{display:block}}td b{{font-size:12px;letter-spacing:.4px}}
 td span{{font-family:Consolas,monospace}}.pass b{{color:#086444}}.hold b{{color:#933b26}}.review b{{color:#815312}}
 tr:target{{outline:2px solid #196753;outline-offset:-2px;background:#eaf9ec}}h2{{font-size:19px;margin-top:24px}}
+#recovery{{scroll-margin:16px;background:#fff;border:1px solid #cbd9d4;border-radius:12px;padding:18px;margin:20px 0}}
+#recovery h2,#recovery p{{margin:0}}#recovery p{{font-size:14px;margin-top:6px}}
+ol{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:16px 0;list-style:none;padding:0;gap:10px}}
+li{{padding:12px;border-left:3px solid #bdd1c8;background:#f5f8f5}}li b,li small{{display:block}}
+li span{{font:16px/1.5 Consolas,monospace}}li b{{margin-top:10px;font-size:13px}}li a{{font-weight:600}}
+li.pass{{border-color:#17835a}}li.review{{border-color:#b97c12}}li.hold{{border-color:#af4a32}}
+tr{{scroll-margin-top:65px}}:focus-visible{{outline:3px solid #247860;outline-offset:3px}}
+@media(max-width:630px){{ol{{grid-template-columns:1fr;gap:6px}}li{{display:grid;grid-template-columns:1fr auto;gap:0 8px;padding:8px 10px}}
+li a{{font-size:14px}}li time{{align-self:center;font-size:12px}}li b{{margin:0;align-self:center}}li small{{grid-column:1/-1}}
+#recovery{{padding:12px}}li span{{font-size:14px;text-align:right}}}}
 @media(max-width:540px){{main{{padding:18px 10px}}th,td{{padding:9px 4px;font-size:13px}}
 td small{{display:block;font-size:11px}}span{{font-size:12px;overflow-wrap:anywhere}}time{{font-size:11px}}}}
 </style><main><a href="../index.html">← Review queue</a>
@@ -139,9 +183,7 @@ The agent rechecked their mints, token fees and CoinGecko prices on its own. No 
 <aside><strong>{rounded} of {count*2-unavailable} priced checks</strong> would display $50.00 to the nearest cent even though
 the observed net amount fell short. The agent held those grants. Across the two rows there were
 <strong>{flips} changes of status</strong> and {unavailable} decisions requiring review.</aside>
-<p><a href="#check-8">Check 8</a> shows what happened when the price request returned HTTP 429.
-Both price checks paused. The next lookup succeeded, and both values fell below $50.
-The agent kept the other two grants on hold throughout the interruption.</p>
+{recovery(run)}
 <table><caption>Net USD at each check. Open a check for the original JSON.</caption>
 <thead><tr><th scope="col">UTC</th><th scope="col">50 USDC</th><th scope="col">50 PYUSD</th></tr></thead>
 <tbody>{''.join(table)}</tbody></table>

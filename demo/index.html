@@ -13,6 +13,7 @@ a{color:#176356;text-underline-offset:3px}.stamp,.note,footer,.links,.identity s
 @media(max-width:650px){.actions{margin-top:14px}.actions .download{margin:0}}
 /* The decisions come first and remain usable on a narrow screen. */
 .queue main{padding-top:32px}
+.queue main>.note a{font-weight:600}
 .queue .metrics{margin:20px 0 14px}
 .queue .subhead{margin:0 0 10px}
 .queue .actions{gap:12px}
@@ -70,7 +71,7 @@ a{color:#176356;text-underline-offset:3px}.stamp,.note,footer,.links,.identity s
 <header><div class="brand"><i aria-hidden="true"></i> Grant Manifest Watch</div><span class="network">Solana mainnet</span></header>
 <main><section class="head"><div><h1>Grant review queue</h1><p class="stamp">10 Dec 2026 · 17:50 UTC &nbsp; / &nbsp; <a href="https://explorer.solana.com/block/479889813" rel="noreferrer">Finalized slot 479,889,813</a></p></div>
 <div class="actions"><a href="history.html" rel="noreferrer">Watch history</a><a href="watch/timeline.html" rel="noreferrer">Replay checks</a><a class="download" download href="observation.json">Evidence JSON ↓</a></div></section>
-<p class='note'>Sample grants with recorded market and mint data. Open a row to check the decision.</p><section class="metrics" aria-label="Policy decisions"><div class="metric hold"><b>3</b><span>Hold</span></div><div class="metric review"><b>0</b><span>Needs review</span></div><div class="metric pass"><b>1</b><span>Within policy</span></div></section>
+<p class="note">Sample grants from a recorded check. Open any row for evidence. <a href="boundary/index.html#recovery" rel="noreferrer">See how the agent handled a missing price →</a></p><section class="metrics" aria-label="Policy decisions"><div class="metric hold"><b>3</b><span>Hold</span></div><div class="metric review"><b>0</b><span>Needs review</span></div><div class="metric pass"><b>1</b><span>Within policy</span></div></section>
 <div class="subhead"><h2>Proposed grants</h2><div class="filters" aria-label="Filter grants">
 <button aria-pressed="true" data-filter="all">All</button><button aria-pressed="false" data-filter="attention">Needs attention</button>
 </div></div><section class="rows"><details class="row hold" data-status="HOLD">

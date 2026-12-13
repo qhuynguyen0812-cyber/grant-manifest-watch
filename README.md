@@ -6,7 +6,7 @@ Before a Solana grant goes out, will the recipient get the asset and value they 
 
 1. **Find the mistake.** Expand **copied-mint**. A row promising USDC points at the PYUSD mint. Compare the expected and supplied addresses.
 2. **Explain a reversal.** [Compare checks 2 and 4](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/edits/timeline.html#grant-travel-grant). The same 50 USDC value produced different decisions. Follow either check to the supporting JSON.
-3. **Watch a price lookup fail.** [Compare checks 7, 8 and 9](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/boundary/index.html#check-8). A passing grant goes to review, then to hold when the next quote arrives.
+3. **Watch a price lookup fail.** [Follow one 50 PYUSD grant through three checks](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/boundary/index.html#recovery). It met the $50 minimum exactly. A rate limit triggered review. When the feed recovered, the grant fell $0.001200 short. Select a check to see the USDC comparison, then open its JSON.
 
 **Would a 1,000 BERN award arrive in full?** The recorded fee leaves 973.1 BERN, so the agent holds the example grant. [Check the fee against real transfers](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/#fee-check) in two mainnet transactions. The same rule accounted for all six balance changes across four transfers, including an account that forwarded everything. These transactions were selected after settlement to check the arithmetic.
 
