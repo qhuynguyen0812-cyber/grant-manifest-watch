@@ -99,42 +99,57 @@ def change_summary(changed, removed):
     return ". ".join(parts) + "." if parts else "No grant changes."
 
 
-def run(manifest_path, output, rounds, interval):
-    from review_page import page
+def run(manifest_path, output, rounds, interval, *, resume=None):
+    from watch_store import publish, restore, writer
 
-    previous = {}
-    prior_bundle = prior_name = None
-    output.mkdir(parents=True, exist_ok=True)
-    # Each watcher owns a directory; a second process cannot overwrite its latest decision.
-    run_dir = Path(tempfile.mkdtemp(prefix="review-", dir=output))
-    for i in range(rounds):
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8-sig"))
-        grants = check_manifest(manifest)
-        snapshot = collect(grants)
-        evidence = {"manifest": manifest, "snapshot": snapshot}
-        rows = evaluate(manifest, snapshot)
-        bundle = {"schema": 1, "sha256": digest(evidence), "evidence": evidence, "decisions": rows}
-        verify_bundle(bundle)
-        previous, changed, removed = changes(previous, rows, grants)
-        target = run_dir / f"{i+1:04d}-{bundle['sha256'][:16]}.json"
-        atomic_text(target, json.dumps(bundle, indent=2, default=str) + "\n")
-        # Each page links to immutable evidence, even while the next round is running.
-        comparable = prior_bundle and prior_bundle["evidence"]["snapshot"]["captured_at"] < snapshot["captured_at"]
-        review = page(bundle, target.name, previous=prior_bundle if comparable else None, previous_name=prior_name)
-        review_path = run_dir / "index.html"
-        atomic_text(review_path, review)
-        prior_bundle, prior_name = bundle, target.name
-        queue = {"bundle": target.name, "observed_at": snapshot["captured_at"],
-                 "finalized_slot": snapshot["chain"].get("slot"), "changed": changed, "removed": removed,
-                 "hold": [r["id"] for r in rows if r["status"] == "HOLD"],
-                 "review": [r["id"] for r in rows if r["status"] == "REVIEW"],
-                 "within_policy": [r["id"] for r in rows if r["status"] == "PASS"]}
-        atomic_text(run_dir / "queue.json", json.dumps(queue, indent=2) + "\n")
-        print(report(bundle), flush=True)
-        print(f"Saved {target}. {change_summary(changed, removed)}", flush=True)
-        print(f"Open {review_path.resolve()} to review this round.", flush=True)
-        if i+1 < rounds:
-            time.sleep(interval)
+    if resume is None:
+        output.mkdir(parents=True, exist_ok=True)
+        run_dir = Path(tempfile.mkdtemp(prefix="review-", dir=output))
+    else:
+        run_dir = resume
+    if manifest_path.resolve().parent == run_dir.resolve():
+        raise ValueError("keep the manifest outside the evidence directory")
+    with writer(run_dir):
+        count, prior = 0, None
+        if resume is not None:
+            count, pair = restore(run_dir)
+            prior = pair[-1]
+            last = prior[1]["evidence"]["snapshot"]["captured_at"]
+            if last > time.time():
+                raise ValueError("local clock precedes the last observation")
+            # Repair incomplete derived files before waiting for another observation.
+            publish(run_dir, prior, pair[0] if count > 1 else None)
+            print(f"Replayed {count} observations. Saved prices are historical.", flush=True)
+            if count >= rounds:
+                print("Target already reached. No new requests.")
+                return
+            delay = last + interval - time.time()
+            if delay > 0:
+                time.sleep(delay)
+
+        for i in range(count, rounds):
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8-sig"))
+            grants = check_manifest(manifest)
+            snapshot = collect(grants)
+            stamp = snapshot["captured_at"]
+            if type(stamp) is not int or (prior and stamp <= prior[1]["evidence"]["snapshot"]["captured_at"]):
+                raise ValueError("observations must advance in time")
+            evidence = {"manifest": manifest, "snapshot": snapshot}
+            rows = evaluate(manifest, snapshot)
+            bundle = {"schema": 1, "sha256": digest(evidence), "evidence": evidence, "decisions": rows}
+            verify_bundle(bundle)
+            target = run_dir / f"{i+1:04d}-{bundle['sha256'][:16]}.json"
+            if next(run_dir.glob(f"{i+1:04d}-*.json"), None) is not None:
+                raise ValueError("observation number already exists")
+            atomic_text(target, json.dumps(bundle, indent=2, default=str) + "\n")
+            current = target.name, bundle
+            changed, removed = publish(run_dir, current, prior)
+            prior = current
+            print(report(bundle), flush=True)
+            print(f"Saved {target}. {change_summary(changed, removed)}", flush=True)
+            print(f"Open {(run_dir / 'index.html').resolve()} to review this round.", flush=True)
+            if i+1 < rounds:
+                time.sleep(interval)
 
 
 def main():
@@ -143,9 +158,11 @@ def main():
     for name in ("check", "watch"):
         p = sub.add_parser(name)
         p.add_argument("manifest", type=Path)
-        p.add_argument("--out", type=Path, default=Path("runs"))
+        location = p.add_mutually_exclusive_group()
+        location.add_argument("--out", type=Path, default=Path("runs"))
         if name == "watch":
-            p.add_argument("--rounds", type=int, default=3)
+            location.add_argument("--resume", type=Path, help="continue a stopped local review-* directory")
+            p.add_argument("--rounds", type=int, default=3, help="total observations, including restored ones")
             p.add_argument("--interval", type=int, default=90, help="seconds, at least 60")
     p = sub.add_parser("replay")
     p.add_argument("bundle", type=Path)
@@ -158,7 +175,10 @@ def main():
     rounds, interval = getattr(args, "rounds", 1), getattr(args, "interval", 90)
     if rounds < 1 or interval < 60:
         parser.error("rounds must be positive, interval must be at least 60 seconds")
-    run(args.manifest, args.out, rounds, interval)
+    try:
+        run(args.manifest, args.out, rounds, interval, resume=getattr(args, "resume", None))
+    except (ValueError, OSError, KeyError, RuntimeError) as exc:
+        parser.error(str(exc))
 
 
 if __name__ == "__main__":

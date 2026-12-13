@@ -114,6 +114,20 @@ The command prints the path to a local `index.html`. Open it to review the grant
 
 For machine-readable results, open `queue.json` for the hold, review and pass lists, changed IDs, removed IDs and the underlying bundle filename. The first check lists all grants as changed. Later checks flag changes in decisions, fees and registered mints. If an organizer edits the proposed quantity, minimum USD value or fee limit, the history report shows the old and new amounts even when the verdict stays the same. If CoinGecko changes an asset's Solana address, the report shows both addresses. Small price fluctuations that keep a decision the same are available in the bundle.
 
+### Continue a stopped watch
+
+If the laptop sleeps or the watcher stops, use the same manifest and the exact local folder printed by the original command. Stop any older version of the watcher first. Only this version takes the local writer lock.
+
+~~~sh
+python grantwatch.py watch examples/review.json --resume runs/review-YOUR_DIRECTORY --rounds 12 --interval 90
+~~~
+
+The target is **12 checks in total**. With 7 already saved, the agent collects 5 more. Retrying after the twelfth makes no price or chain requests. If the next check is overdue, the watcher takes one new reading and leaves the gap visible in the review page and in `queue.json` under `seconds_since_previous`. It never estimates prices for missed checks.
+
+Before collecting, the agent replays every saved decision, verifies the file sequence and rebuilds the page and queue from evidence. This also recovers a last check saved just before a crash interrupted the queue update. The first new reading compares against that check, including changes to grant terms. A broken history, mismatched index or second active writer stops the run. Use a single local filesystem. Keep the manifest outside the run folder and avoid manually editing saved files. The hashes check consistency and cannot prove who captured the data.
+
+**Try a recovery offline.** Run `python -m unittest test_resume -v`. The tests interrupt a queue write, continue from the saved evidence and confirm the next check appears exactly once. They also cover changed grant terms, a clock moving backward and a second writer. The inputs are archived snapshots and the tests use no API keys.
+
 ### Check the latest result before using it
 
 Run `python handoff.py runs/review-YOUR_DIRECTORY examples/review.json` with the actual directory printed by the watcher and the current manifest. The command reads local files only. It replays the latest indexed observation, checks the grant terms by ID and adds elapsed time to each passing quote’s original age. A quote over 300 seconds old moves to review. A previous hold or review cannot turn into a pass.
