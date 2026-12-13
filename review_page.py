@@ -147,7 +147,8 @@ Its balance ended unchanged, even though both transfers incurred fees.</p>
 
 
 def page(bundle, evidence_name, example=False, previous=None, previous_name=None, history_name=None,
-         *, bern_check=None, bern_name=None, timeline_name=None, floor_name=None, edits_name=None, boundary_name=None):
+         *, bern_check=None, bern_name=None, timeline_name=None, floor_name=None, edits_name=None, boundary_name=None,
+         handoff_name=None):
     decisions = verify_bundle(bundle)
     panel = ""
     if bern_check is not None:
@@ -170,6 +171,11 @@ def page(bundle, evidence_name, example=False, previous=None, previous_name=None
             raise ValueError("The fixed threshold run belongs to the example queue.")
         story = (f'<p class="note">{link(boundary_name, "When did the $50 decision change?")} '
                  'Compare consecutive checks of an unchanged grant list.</p>') + story
+    if handoff_name:
+        if not example:
+            raise ValueError("The handoff replay belongs to the example queue.")
+        story = (f'<p class="note">{link(handoff_name, "Is a pass still fresh five minutes later?")} '
+                 'Move the clock forward and inspect 100 recorded decisions.</p>') + story
     if story:
         story = '<section class="history experiments"><h2>Replay the agent</h2>' + story + '</section>'
     snap = bundle["evidence"]["snapshot"]
@@ -272,6 +278,7 @@ if __name__ == "__main__":
     p.add_argument("--floor-page", type=Path, help="link to the example minimum-value comparison")
     p.add_argument("--timeline-page", type=Path, help="link to the replay of a watch run")
     p.add_argument("--bern-check", type=Path, help="recorded demo only, path to the BERN comparison")
+    p.add_argument("--handoff-page", type=Path, help="the recorded handoff experiment")
     args = p.parse_args()
     def relative(path):
         return quote(Path(os.path.relpath(path.resolve(), args.output.resolve().parent)).as_posix())
@@ -282,6 +289,7 @@ if __name__ == "__main__":
                                   bern_check=json.loads(args.bern_check.read_bytes()) if args.bern_check else None,
                                   bern_name=relative(args.bern_check) if args.bern_check else None,
                                   boundary_name=relative(args.boundary_page) if args.boundary_page else None,
+                                  handoff_name=relative(args.handoff_page) if args.handoff_page else None,
                                   edits_name=relative(args.edits_page) if args.edits_page else None,
                                   floor_name=relative(args.floor_page) if args.floor_page else None,
                                   timeline_name=relative(args.timeline_page) if args.timeline_page else None))

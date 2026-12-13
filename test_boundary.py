@@ -97,6 +97,7 @@ class BoundaryTest(unittest.TestCase):
         doc = page(self.example, "observation.json", True, history_name="history.html",
                    timeline_name="watch/timeline.html", floor_name="floors/index.html",
                    edits_name="edits/timeline.html", boundary_name="boundary/index.html",
+                   handoff_name="handoff/index.html",
                    bern_check=json.loads((self.demo / "bern-settlement.json").read_bytes()),
                    bern_name="bern-settlement.json")
         self.assertEqual(doc, (self.demo / "index.html").read_text(encoding="utf8"))

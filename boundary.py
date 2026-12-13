@@ -63,9 +63,9 @@ def crosscheck(grant, observation):
     return ("PASS" if value >= int(grant["minimum_net_usd"]) else "HOLD"), value
 
 
-def audit(folder=FOLDER):
+def audit(folder=FOLDER, *, expected=EXPECTED):
     run = replay(folder)
-    if len(run) != EXPECTED:
+    if len(run) != expected:
         raise ValueError("incomplete or extended run")
     terms = expected_manifest()
     for step in run:

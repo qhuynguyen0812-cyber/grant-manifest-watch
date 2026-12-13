@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>When a pass expires · Grant Manifest Watch</title><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+:root{font-family:"Segoe UI",Arial,sans-serif;background:#f7f8f4;color:#193b34;line-height:1.5}
+body,h1,h2,p{margin:0}
+header{background:#163c35;color:white}
+nav,main{max-width:1056px;margin:auto;padding:20px 28px}
+nav{display:flex;align-items:center;justify-content:space-between;gap:14px}
+nav a{color:white;font-weight:600}
+nav span, .kicker{font:600 12px/1.5 Consolas,monospace;letter-spacing:1.4px}
+nav span{color:#cde5db}
+main{padding-top:34px}
+h1,h2{font:normal clamp(33px,5vw,50px)/1.12 Georgia,serif;letter-spacing:-1.3px;margin:5px 0 12px}
+h2{font-size:31px;letter-spacing:-.6px}
+a{color:#156150;text-underline-offset:3px}
+p{max-width:78ch}
+section{margin:22px 0 34px}
+.demo,.readout,.paper{border:1px solid #c9d9d0;border-radius:14px;background:#fff}
+.demo{display:grid;grid-template-columns:1.1fr 1fr;gap:25px;padding:26px}
+.kicker{color:#476c61}
+h3{font-size:18px;margin:4px 0 13px}
+#options{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{padding:12px 6px;font:inherit;font-size:15px;background:white;border:1px solid #b5cac1;border-radius:8px;cursor:pointer;color:#193b34}
+button:hover{background:#f1f6f2}
+button[aria-pressed=true]{background:#185c4c;border-color:#185c4c;color:#fff;font-weight:600}
+:focus-visible{outline:3px solid #ae6a1e;outline-offset:3px}
+.readout{padding:18px 22px;background:#edf7ee;border-color:#c0d9c8}
+.readout.expired{background:#fff6dc;border-color:#e7d4a3;color:#654715}
+#verdict{display:flex;gap:12px;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+#state{font:600 25px/1.25 Consolas,monospace}
+#age{font-variant-numeric:tabular-nums;font-size:14px}
+.track{height:8px;border-radius:5px;background:#c7dfd1;margin:16px 0}
+#bar{height:100%;background:#227854;border-radius:5px;min-width:2px}
+.expired #bar{background:#a76821}
+#why{font-size:15px}
+.note,footer{font-size:14px;margin-top:14px;color:#4f625e}
+.counts{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+.counts b{border-radius:6px;background:#e5ede8;padding:5px 10px;font-size:14px}
+.hold{color:#8a3922}.review{color:#754e00}.pass{color:#11634d}
+.events{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:18px 0}
+.events a{padding:15px 18px;text-decoration:none;font-size:14px}
+.events strong{display:block;text-decoration:underline;text-underline-offset:3px;margin-bottom:5px}
+table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px}
+th,td{padding:12px 9px;border-bottom:1px solid #e3ebe5;text-align:left;overflow-wrap:anywhere}
+td{font-weight:600}td:last-child{font-weight:400}
+tr:target{background:#ffefc3}tbody tr:last-child>*{border:0}
+small{display:block;color:#495e57;font:normal 12px/1.5 Consolas,monospace}
+caption{text-align:left;font-size:13px;color:#475f59;padding:14px 10px 0}
+footer{padding:0 0 30px;overflow-wrap:anywhere}
+@media(max-width:790px){
+ .demo{grid-template-columns:1fr;gap:15px;padding:16px}
+ nav,main{padding:16px}.events{grid-template-columns:1fr;gap:8px}
+ .readout{padding:15px}
+ .paper:has(table){background:none;border:0}
+ caption{padding:0 0 12px}thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ table,tbody{display:block}
+ tbody tr{display:grid;grid-template-columns:1fr 1fr;border-radius:10px;border:1px solid #c9d9d0;background:white;padding:12px;margin-bottom:10px}
+ tbody th,td:last-child{grid-column:1/-1}tbody th{display:flex;justify-content:space-between}
+ th,td{border:0;padding:5px;font-size:13px}
+ td:not(:last-child):before{display:block;color:#425e54;font-weight:400}
+ td:nth-child(2):before{content:"50 USDC"}td:nth-child(3):before{content:"50 PYUSD"}
+ td:nth-child(4):before{content:"Copied mint"}td:nth-child(5):before{content:"BERN fee"}
+ nav span{font-size:10px}nav a{font-size:14px}button{font-size:14px}
+}
+</style>
+<header><nav><a href="../index.html">← Grant review queue</a><span>RECORDED RUN</span></nav></header>
+<main>
+<div class="kicker">GRANT MANIFEST WATCH / HANDOFF</div>
+<h1>When does a pass expire?</h1>
+<p>At the first check, 50 PYUSD met a $50 minimum exactly. The CoinGecko quote was already four seconds old. The agent accepts quotes up to 300 seconds old, including the last second.</p>
+<section class="demo" aria-label="Simulate a delayed review">
+<div><h3>When do you read the result?</h3>
+<div id="options" role="group" aria-label="Time since capture" hidden>
+<button aria-pressed="true">At capture</button><button aria-pressed="false">4m 56s later</button>
+<button aria-pressed="false">4m 57s later</button><button aria-pressed="false">10m later</button>
+</div>
+<p class="note"><a href="0001-3d4303766d28c486.json">Check 01 evidence</a> · Simulated delay, recorded price.</p>
+<noscript>The quote is valid at 4m 56s and expires a second later.</noscript></div>
+<div class="readout" aria-live="polite" aria-atomic="true">
+<div id="verdict"><b id="state">PASS</b><span id="age">Quote age 4s / 300s</span></div>
+<div class="track" aria-hidden="true"><div id="bar" style="width:1.333%"></div></div>
+<p id="why">296 seconds remain before the age limit. This checks the recorded quote only.</p>
+</div></section>
+<section>
+<div class="kicker">13 DEC 2026 · UTC · 13h 29m 06s</div>
+<h2>What happened while the agent ran?</h2>
+<p>These are the first 25 consecutive checks of a planned 49. Four sample grants stayed unchanged. Both stablecoin grants required $50. The other two tested a wrong mint and a fee above the allowed limit.</p>
+<div class="counts"><b>100 decisions</b><b class="hold">94 hold</b><b class="review">5 review</b><b class="pass">1 pass</b></div>
+<div class="events">
+<a class="paper" href="#round-3"><strong>03 · CoinGecko price unavailable ↘</strong>Both price checks needed review. The agent could still detect the wrong mint and the BERN fee.</a>
+<a class="paper" href="#round-19"><strong>19 · Solana account read failed ↘</strong>Three grants needed review. The copied mint still failed the address comparison.</a>
+</div>
+<p class="note">The watcher requested a 30-minute delay after each check. Two gaps exceeded an hour. No reading establishes the market price between checks. The agent never sent a transaction.</p>
+</section>
+<div class="paper"><table>
+<caption>Select a check number for its JSON. Times show capture, before any simulated delay.</caption>
+<thead><tr><th>Check · UTC</th><th>50 USDC</th><th>50 PYUSD</th><th>Copied mint</th><th>BERN fee</th><th>Observation</th></tr></thead>
+<tbody><tr id="round-1"><th scope="row"><a href="0001-3d4303766d28c486.json" aria-label="Evidence for check 1">01 ↗</a><small>04:48:07</small></th><td class="hold">HOLD<small>$49.99250</small></td><td class="pass">PASS<small>$50.0</small></td><td class="hold">HOLD<small>mint mismatch</small></td><td class="hold">HOLD<small>token fee over limit</small></td><td>Sources available</td></tr>
+<tr id="round-2"><th scope="row"><a href="0002-5cf7721f92b2afba.json" aria-label="Evidence for check 2">02 ↗</a><small>05:18:12</small></th><td class="hold">HOLD<small>$49.992650</small></td><td class="hold">HOLD<small>$49.996950</small></td><td class="hold">HOLD<small>mint mismatch</small></td><td class="hold">HOLD<small>token fee over limit</small></td><td>Sources available</td></tr>
+<tr id="round-3"><th scope="row"><a href="0003-2cabf8756ced9b17.json" aria-label="Evidence for check 3">03 ↗</a><small>05:48:30</small></th><td class="review">REVIEW<small>price unavailable</small></td><td class="review">REVIEW<small>price unavailable</small></td><td class="hold">HOLD<small>mint mismatch</small></td><td class="hold">HOLD<small>token fee over limit</small></td><td>quotes · source unavailable</td></tr>
+<tr id="round-4"><th scope="row"><a href="0004-4c28498ff1c64f9b.json" aria-label="Evidence for check 4">04 ↗</a><small>06:18:34</small></th><td class="hold">HOLD<small>$49.991250</small></td><td class="hold">HOLD<small>$49.995750</small></td><td class="hold">HOLD<small>mint mismatch</small></td><td class="hold">HOLD<small>token fee over limit</small></td><td>Sources available again</td></tr>
+<tr id="round-5"><th scope="row"><a href="0005-7ba1646e54b3db0d.json" aria-label="Evidence for check 5">05 ↗</a><small>06:48:40</small></th><td class="hold">HOLD<small>$49.991100</small></td><td class="hold">HOLD<small>$49.994650</small></td><td class="hold">HOLD<small>mint mismatch</small></td><td class="hold">HOLD<small>token fee over limit</small></td><td>Sources available</td></tr>
+<tr id="round-6"><th scope="row"><a href="0006-9b09d1655602847c.json" aria-label="Evidence for check 6">06 ↗</a><small>07:18:44</small></th><td class="hold">HOLD<small>$49.989400</small></td><td class="hold">HOLD<small>$49.993850</small></td><td class="hold">HOLD<small>mint mismatch</small></td><td class="hold">HOLD<small>token fee over limit</small></td><td>Sources available</td></tr>
+<tr id="round-7"><th scope="row"><a href="0007-7acbb6fba1228409.json" aria-label="Evidence for check 7">07 ↗</a><small>07:48:50</small></th><td class="hold">HOLD<small>$49.988800</small></td><td class="hold">HOLD<small>$49.990300</small></td><td class="hold">HOLD<small>mint mismatch</small></td><td class="hold">HOLD<small>token fee over limit</small></td><td>Sources available</td></tr>
+<tr id="round-8"><th scope="row"><a href="0008-1b0309c4bc532392.json" aria-label="Evidence for check 8">08 ↗</a><small>08:18:54</small></th><td class="hold">HOLD<small>$49.988050</small></td><td class="hold">HOLD<small>$49.992200</small></td><td class="hold">HOLD<small>mint mismatch</small></td><td class="hold">HOLD<small>token fee over limit</small></td><td>Sources available</td></tr>
+<tr id="round-9"><th scope="row"><a href="0009-36ceb7dd94b480ed.json" aria-label="Evidence for check 9">09 ↗</a><small>08:49:03</small></th><td class="hold">HOLD<small>$49.989700</small></td><td class="hold">HOLD<small>$49.995400</small></td><td class="hold">HOLD<small>mint mismatch</small></td><td class="hold">HOLD<small>token fee over limit</small></td><td>Sources available</td></tr>
+<tr id="round-10"><th scope="row"><a href="0010-fb1b05859a1c3b1b.json" aria-label="Evidence for check 10">10 ↗</a><small>09:19:07</small></th><td class="hold">HOLD<small>$49.990100</small></td><td class="hold">HOLD<small>$49.993250</small></td><td class="hold">HOLD<small>mint mismatch</small></td><td class="hold">HOLD<small>token fee over limit</small></td><td>Sources available</td></tr>
+<tr id="round-11"><th scope="row"><a href="0011-7cb4beb9d607c558.json" aria-label="Evidence for check 11">11 ↗</a><small>09:49:11</small></th><td class="hold">HOLD<small>$49.990050</small></td><td class="hold">HOLD<small>$49.992850</small></td><td class="hold">HOLD<small>mint mismatch</small></td><td class="hold">HOLD<small>token fee over limit</small></td><td>Sources available</td></tr>
+<tr id="round-12"><th scope="row"><a href="0012-69195e6de34c737a.json" aria-label="Evidence for check 12">12 ↗</a><small>10:19:14</small></th><td class="hold">HOLD<small>$49.989850</small></td><td class="hold">HOLD<small>$49.992300</small></td><td class="hold">HOLD<small>mint mismatch</small></td><td class="hold">HOLD<small>token fee over limit</small></td><td>Sources available</td></tr>
+<tr id="round-13"><th scope="row"><a href="0013-16a83c5bbef22acd.json" aria-label="Evidence for check 13">13 ↗</a><small>10:49:19</small></th><td class="hold">HOLD<small>$49.989900</small></td><td class="hold">HOLD<small>$49.992600</small></td><td class="hold">HOLD<small>mint mismatch</small></td><td class="hold">HOLD<small>token fee over limit</small></td><td>Sources available</td></tr>
+<tr id="round-14"><th scope="row"><a href="0014-cc149e61884f8795.json" aria-label="Evidence for check 14">14 ↗</a><small>12:11:36</small></th><td class="hold">HOLD<small>$49.989250</small></td><td class="hold">HOLD<small>$49.994100</small></td><td class="hold">HOLD<small>mint mismatch</small></td><td class="hold">HOLD<small>token fee over limit</small></td><td>Gap of 1h 22m 17s</td></tr>
+<tr id="round-15"><th scope="row"><a href="0015-526ba1063de2cf2d.json" aria-label="Evidence for check 15">15 ↗</a><small>12:41:45</small></th><td class="hold">HOLD<small>$49.991150</small></td><td class="hold">HOLD<small>$49.991800</small></td><td class="hold">HOLD<small>mint mismatch</small></td><td class="hold">HOLD<small>token fee over limit</small></td><td>Sources available</td></tr>
+<tr id="round-16"><th scope="row"><a href="0016-ae50418153d707a6.json" aria-label="Evidence for check 16">16 ↗</a><small>13:11:51</small></th><td class="hold">HOLD<small>$49.989800</small></td><td class="hold">HOLD<small>$49.990850</small></td><td class="hold">HOLD<small>mint mismatch</small></td><td class="hold">HOLD<small>token fee over limit</small></td><td>Sources available</td></tr>
+<tr id="round-17"><th scope="row"><a href="0017-7902b64f9132a85f.json" aria-label="Evidence for check 17">17 ↗</a><small>13:41:57</small></th><td class="hold">HOLD<small>$49.991200</small></td><td class="hold">HOLD<small>$49.98900</small></td><td class="hold">HOLD<small>mint mismatch</small></td><td class="hold">HOLD<small>token fee over limit</small></td><td>Sources available</td></tr>
+<tr id="round-18"><th scope="row"><a href="0018-f1432c0c1684be5a.json" aria-label="Evidence for check 18">18 ↗</a><small>14:46:43</small></th><td class="hold">HOLD<small>$49.990650</small></td><td class="hold">HOLD<small>$49.990800</small></td><td class="hold">HOLD<small>mint mismatch</small></td><td class="hold">HOLD<small>token fee over limit</small></td><td>Gap of 1h 04m 46s</td></tr>
+<tr id="round-19"><th scope="row"><a href="0019-f037546cf3f50533.json" aria-label="Evidence for check 19">19 ↗</a><small>15:16:46</small></th><td class="review">REVIEW<small>chain unavailable</small></td><td class="review">REVIEW<small>chain unavailable</small></td><td class="hold">HOLD<small>mint mismatch</small></td><td class="review">REVIEW<small>chain unavailable</small></td><td>chain · getMultipleAccounts RPC error</td></tr>
+<tr id="round-20"><th scope="row"><a href="0020-9193f2368c888a3a.json" aria-label="Evidence for check 20">20 ↗</a><small>15:46:50</small></th><td class="hold">HOLD<small>$49.987400</small></td><td class="hold">HOLD<small>$49.989250</small></td><td class="hold">HOLD<small>mint mismatch</small></td><td class="hold">HOLD<small>token fee over limit</small></td><td>Sources available again</td></tr>
+<tr id="round-21"><th scope="row"><a href="0021-d6c0b41d220c58b4.json" aria-label="Evidence for check 21">21 ↗</a><small>16:16:55</small></th><td class="hold">HOLD<small>$49.986800</small></td><td class="hold">HOLD<small>$49.987050</small></td><td class="hold">HOLD<small>mint mismatch</small></td><td class="hold">HOLD<small>token fee over limit</small></td><td>Sources available</td></tr>
+<tr id="round-22"><th scope="row"><a href="0022-93af92c2f1ab4db8.json" aria-label="Evidence for check 22">22 ↗</a><small>16:46:59</small></th><td class="hold">HOLD<small>$49.985600</small></td><td class="hold">HOLD<small>$49.992350</small></td><td class="hold">HOLD<small>mint mismatch</small></td><td class="hold">HOLD<small>token fee over limit</small></td><td>Sources available</td></tr>
+<tr id="round-23"><th scope="row"><a href="0023-fd7f666177bf97e0.json" aria-label="Evidence for check 23">23 ↗</a><small>17:17:04</small></th><td class="hold">HOLD<small>$49.985150</small></td><td class="hold">HOLD<small>$49.993150</small></td><td class="hold">HOLD<small>mint mismatch</small></td><td class="hold">HOLD<small>token fee over limit</small></td><td>Sources available</td></tr>
+<tr id="round-24"><th scope="row"><a href="0024-5a8dcd503c9b3008.json" aria-label="Evidence for check 24">24 ↗</a><small>17:47:08</small></th><td class="hold">HOLD<small>$49.985350</small></td><td class="hold">HOLD<small>$49.994350</small></td><td class="hold">HOLD<small>mint mismatch</small></td><td class="hold">HOLD<small>token fee over limit</small></td><td>Sources available</td></tr>
+<tr id="round-25"><th scope="row"><a href="0025-e50e4080a421a6c5.json" aria-label="Evidence for check 25">25 ↗</a><small>18:17:13</small></th><td class="hold">HOLD<small>$49.985700</small></td><td class="hold">HOLD<small>$49.993250</small></td><td class="hold">HOLD<small>mint mismatch</small></td><td class="hold">HOLD<small>token fee over limit</small></td><td>Sources available</td></tr></tbody></table></div>
+<footer>Market data by <a href="https://www.coingecko.com/en/api">CoinGecko</a> · Solana mainnet · Rebuild offline with <code>python handoff_demo.py</code>. The replay checks recorded evidence and calculations. A new decision needs fresh sources. <a href="../index.html">Return to the queue</a>.</footer>
+</main>
+<script>
+const scenarios=[{"delay": 0, "age": 4, "status": "PASS"}, {"delay": 296, "age": 300, "status": "PASS"}, {"delay": 297, "age": 301, "status": "REVIEW"}, {"delay": 600, "age": 604, "status": "REVIEW"}];
+const group=document.getElementById('options');
+const choices=Array.from(group.querySelectorAll('button'));
+function select(i){
+  const {age,status}=scenarios[i];
+  const expired=status==='REVIEW';
+  choices.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+  document.querySelector('.readout').classList.toggle('expired',expired);
+  document.getElementById('state').textContent=status;
+  document.getElementById('age').textContent='Quote age '+age+'s / 300s';
+  document.getElementById('bar').style.width=Math.min(100,age/3)+'%';
+  document.getElementById('why').textContent=expired?
+    'The quote is too old. Run a new check before relying on this result.':
+    age===300?'Last valid second. One second later the agent requires review.':
+    (300-age)+' seconds remain before the age limit. This checks the recorded quote only.';
+}
+choices.forEach((b,i)=>b.addEventListener('click',()=>select(i)));
+group.hidden=false;
+select(0);
+</script>
+</html>

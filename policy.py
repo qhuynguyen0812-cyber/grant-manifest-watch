@@ -10,6 +10,7 @@ from sources import MAINNET, mint_address
 
 SPL = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
 TOKEN22 = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+MAX_QUOTE_AGE = 300
 MAX_U64 = 2**64 - 1
 NO_NOMINAL_EFFECT = {"transferFeeConfig", "transferHook", "mintCloseAuthority", "permanentDelegate",
                      "confidentialTransferMint", "confidentialTransferFeeConfig", "tokenMetadata",
@@ -188,7 +189,7 @@ def inspect(row, snapshot):
                 return reason("REVIEW", "PRICE_UNAVAILABLE")
             age = snapshot["captured_at"] - integer(quote["asof"], MAX_U64)
             out["quote_age_seconds"] = age
-            if not 0 <= age <= 300:
+            if not 0 <= age <= MAX_QUOTE_AGE:
                 return reason("REVIEW", "PRICE_NOT_FRESH")
             usd = Decimal(quote["usd"])
             if not usd.is_finite() or not 0 < usd < Decimal("1e20") or usd.adjusted() < -100:

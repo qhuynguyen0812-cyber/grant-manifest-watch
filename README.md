@@ -10,6 +10,14 @@ Before a Solana grant goes out, will the recipient get the asset and value they 
 
 **Would a 1,000 BERN award arrive in full?** The recorded fee leaves 973.1 BERN, so the agent holds the example grant. [Check the fee against real transfers](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/#fee-check) in two mainnet transactions. The same rule accounted for all six balance changes across four transfers, including an account that forwarded everything. These transactions were selected after settlement to check the arithmetic.
 
+## What if a reviewer arrives late?
+
+[Move the clock forward by one second](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/handoff/). At capture, the 50 PYUSD proposal met its $50 floor. The price was already four seconds old. A reviewer arriving 296 seconds later would see the last valid second. At 297 seconds the result changes to review. The delay is simulated using the first recorded quote.
+
+The table includes the first **25 consecutive observations** of a planned 49, captured between 04:48:07 and 18:17:13 UTC on 13 December 2026. With four fixed proposals, the agent recorded 94 holds, five requests for review and one pass. [Check 3](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/handoff/#round-3) lacked prices. [Check 19](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/handoff/#round-19) lacked Solana account data. The wrong mint was still detectable in both. The requested delay was 30 minutes after each check. Two gaps exceeded one hour, so this sample says nothing about uninterrupted availability.
+
+Run `python handoff_demo.py` offline to verify the evidence hashes, replay all 100 decisions, cross-check this fixed sample with rational prices and integer fees, then rebuild the table. The [watcher version used for capture](https://github.com/qhuynguyen0812-cyber/grant-manifest-watch/commit/2a89aae9510c65df6e9aac96c340b630b0bb623a) predates the handoff check.
+
 ## When the price service drops out
 
 [Inspect the 11 checks](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/boundary/index.html) · [Jump to the interruption](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/boundary/index.html#check-8)
@@ -106,12 +114,20 @@ The command prints the path to a local `index.html`. Open it to review the grant
 
 For machine-readable results, open `queue.json` for the hold, review and pass lists, changed IDs, removed IDs and the underlying bundle filename. The first check lists all grants as changed. Later checks flag changes in decisions, fees and registered mints. If an organizer edits the proposed quantity, minimum USD value or fee limit, the history report shows the old and new amounts even when the verdict stays the same. If CoinGecko changes an asset's Solana address, the report shows both addresses. Small price fluctuations that keep a decision the same are available in the bundle.
 
+### Check the latest result before using it
+
+Run `python handoff.py runs/review-YOUR_DIRECTORY examples/review.json` with the actual directory printed by the watcher and the current manifest. The command reads local files only. It replays the latest indexed observation, checks the grant terms by ID and adds elapsed time to each passing quote’s original age. A quote over 300 seconds old moves to review. A previous hold or review cannot turn into a pass.
+
+Exit 0 means every row passed the recorded checks and its price still meets the time limit. Exit 1 means at least one row needs attention. Exit 2 means the command could not validate the inputs, for example if the manifest changed or a newer observation is still being published. Check the JSON result and run a fresh observation if needed.
+
+Use a trusted local directory and an accurate system clock. The check does not refresh prices or chain state. It cannot guarantee execution terms or authorize a payment.
+
 Use either command below to build a portable HTML report. Keep the JSON files beside the report or preserve their relative paths.
 
 ```sh
 python review_page.py demo/observation.json review.html --example
 # Rebuild the published example with its separate, recorded fee check
-python review_page.py demo/observation.json demo/index.html --example --history-page demo/history.html --bern-check demo/bern-settlement.json --timeline-page demo/watch/timeline.html --floor-page demo/floors/index.html --edits-page demo/edits/timeline.html --boundary-page demo/boundary/index.html
+python review_page.py demo/observation.json demo/index.html --example --history-page demo/history.html --bern-check demo/bern-settlement.json --timeline-page demo/watch/timeline.html --floor-page demo/floors/index.html --edits-page demo/edits/timeline.html --boundary-page demo/boundary/index.html --handoff-page demo/handoff/index.html
 python review_page.py demo/round-two.json history.html --previous demo/round-one.json --example
 ```
 
