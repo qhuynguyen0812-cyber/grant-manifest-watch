@@ -264,7 +264,7 @@ document.getElementById('empty').hidden=visible!==0;}});</script></html>'''
 
 if __name__ == "__main__":
     import argparse
-    import json
+    from strict_json import read_json
     import os
     from urllib.parse import quote
     p = argparse.ArgumentParser(description=__doc__)
@@ -282,11 +282,11 @@ if __name__ == "__main__":
     args = p.parse_args()
     def relative(path):
         return quote(Path(os.path.relpath(path.resolve(), args.output.resolve().parent)).as_posix())
-    previous = json.loads(args.previous.read_bytes()) if args.previous else None
-    atomic_text(args.output, page(json.loads(args.bundle.read_bytes()), relative(args.bundle), args.example,
+    previous = read_json(args.previous.read_bytes()) if args.previous else None
+    atomic_text(args.output, page(read_json(args.bundle.read_bytes()), relative(args.bundle), args.example,
                                   previous, relative(args.previous) if previous else None,
                                   relative(args.history_page) if args.history_page else None,
-                                  bern_check=json.loads(args.bern_check.read_bytes()) if args.bern_check else None,
+                                  bern_check=read_json(args.bern_check.read_bytes()) if args.bern_check else None,
                                   bern_name=relative(args.bern_check) if args.bern_check else None,
                                   boundary_name=relative(args.boundary_page) if args.boundary_page else None,
                                   handoff_name=relative(args.handoff_page) if args.handoff_page else None,

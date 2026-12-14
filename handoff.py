@@ -10,6 +10,7 @@ import time
 
 from grantwatch import verify_bundle
 from policy import check_manifest, MAX_QUOTE_AGE
+from strict_json import read_json
 
 
 def assess(bundle, manifest, now=None):
@@ -43,19 +44,19 @@ def latest(folder, manifest_path):
     # Treat the queue as an index only. Recompute the verdicts from the bundle.
     queue_path = folder / "queue.json"
     index = queue_path.read_bytes()
-    queue = json.loads(index)
+    queue = read_json(index)
     name = queue["bundle"]
     if not isinstance(name, str) or not re.fullmatch(r"[0-9]{4,}-[0-9a-f]{16}\.json", name):
         raise ValueError("expected a local observation filename")
     path = folder / name
     if path.is_symlink():
         raise ValueError("observation must be a regular local file")
-    bundle = json.loads(path.read_bytes())
+    bundle = read_json(path.read_bytes())
     if (name != f"{int(name.split('-')[0]):04d}-{bundle['sha256'][:16]}.json"
             or queue["observed_at"] != bundle["evidence"]["snapshot"]["captured_at"]):
         raise ValueError("queue does not match evidence")
     manifest = manifest_path.read_bytes()
-    result = assess(bundle, json.loads(manifest))
+    result = assess(bundle, read_json(manifest))
     # An interrupted or simultaneous write may leave the queue one round behind.
     files = sorted((p.name for p in folder.glob("*.json") if p.name != "queue.json"),
                    key=lambda f: (len(f), f))

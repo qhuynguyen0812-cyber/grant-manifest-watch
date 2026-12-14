@@ -10,6 +10,8 @@ from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+from strict_json import read_json
+
 CG = "https://api.coingecko.com/api/v3"
 CG_PRO = "https://pro-api.coingecko.com/api/v3"
 RPC = "https://api.mainnet-beta.solana.com"
@@ -39,7 +41,7 @@ def fetch(url, payload=None, headers=None):
     request = Request(url, data=data, headers={"User-Agent": "GrantManifestWatch/1", **(headers or {})})
     try:
         with DIRECT.open(request, timeout=12) as response:
-            return json.load(response, parse_float=Decimal)
+            return read_json(response.read(), parse_float=Decimal)
     except HTTPError as error:
         raise ValueError(f"HTTP {error.code}") from error
     except (OSError, HTTPException) as error:

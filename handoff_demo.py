@@ -10,6 +10,7 @@ from grantwatch import atomic_text
 from handoff import assess
 from policy import MAX_QUOTE_AGE
 from review_page import h
+from strict_json import read_json
 
 HERE = Path(__file__).resolve().parent
 FOLDER = HERE / "demo" / "handoff"
@@ -88,7 +89,7 @@ def gaps(run):
 
 def render(folder=FOLDER):
     run = audit(folder, expected=EXPECTED)
-    bundles = [json.loads((folder / item["file"]).read_bytes()) for item in run]
+    bundles = [read_json((folder / item["file"]).read_bytes()) for item in run]
     fingerprint = hashlib.sha256("".join(b["sha256"] for b in bundles).encode()).hexdigest()
     if fingerprint != FINGERPRINT:
         raise ValueError("different recordings from the published experiment")

@@ -4,12 +4,12 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from decimal import Decimal
 from fractions import Fraction
-import json
 from pathlib import Path
 
 from grantwatch import atomic_text
 from review_page import h
 from timeline import replay
+from strict_json import read_json
 
 HERE = Path(__file__).resolve().parent
 FOLDER = HERE / "demo" / "boundary"
@@ -19,7 +19,7 @@ CONTROLS = ("copied-mint", "zero-fee-award")
 
 
 def expected_manifest():
-    rows = json.loads((HERE / "examples" / "review.json").read_bytes())["grants"]
+    rows = read_json((HERE / "examples" / "review.json").read_bytes())["grants"]
     for row in rows:
         if row["id"] in TARGETS:
             row["minimum_net_usd"] = "50"
@@ -71,7 +71,7 @@ def audit(folder=FOLDER, *, expected=EXPECTED):
     for step in run:
         if step["terms"] != terms:
             raise ValueError("unexpected grant list")
-        snap = json.loads((folder / step["file"]).read_bytes())["evidence"]["snapshot"]
+        snap = read_json((folder / step["file"]).read_bytes())["evidence"]["snapshot"]
         for key, grant in terms.items():
             row = step["rows"][key]
             status, value = crosscheck(grant, snap)

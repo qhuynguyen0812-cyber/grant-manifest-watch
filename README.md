@@ -121,6 +121,14 @@ The command prints the path to a local `index.html`. Open it to review the grant
 
 For machine-readable results, open `queue.json` for the hold, review and pass lists, changed IDs, removed IDs and the underlying bundle filename. The first check lists all grants as changed. Later checks flag changes in decisions, fees and registered mints. If an organizer edits the proposed quantity, minimum USD value or fee limit, the history report shows the old and new amounts even when the verdict stays the same. If CoinGecko changes an asset's Solana address, the report shows both addresses. Small price fluctuations that keep a decision the same are available in the bundle.
 
+### If two versions of a grant disagree
+
+Suppose a 50 USDC row lists two minimums, $60 and $48. At the recorded price the first would stop the award and the second would pass. The watcher rejects duplicate fields at any depth before asking for prices. Replay, resume and handoff also reject ambiguous files, even when the last value would match the saved fingerprint. A conflicting price in the batch makes prices unavailable for that check. Independent mint and fee checks still run.
+
+The watcher reads the proposal again after collecting data. If the contents changed during that window, it stops before saving the round. Fix the proposal and rerun the check, or resume a watch that has earlier observations. The previous queue describes the last saved round. Use the handoff check below against the current file before relying on it. Edits between rounds continue to work. This check compares two reads and does not lock the proposal.
+
+Run the offline examples with `python -m unittest -v test_inputs`.
+
 ### Continue a stopped watch
 
 If the laptop sleeps or the watcher stops, use the same manifest and the exact local folder printed by the original command. Stop any older version of the watcher first. Only this version takes the local writer lock.

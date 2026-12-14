@@ -4,6 +4,8 @@ import json
 import os
 from pathlib import Path
 
+from strict_json import read_json
+
 
 @contextmanager
 def writer(folder: Path):
@@ -37,7 +39,7 @@ def restore(folder):
     if queue.is_symlink() or (folder / "index.html").is_symlink():
         raise ValueError("expected local output files")
     if queue.exists():
-        index = json.loads(queue.read_bytes())
+        index = read_json(queue.read_bytes())
         # Bundles are saved first. A crash can leave the index ONE record behind.
         if not any(index.get("bundle") == row["file"] and index.get("observed_at") == row["stamp"]
                    for row in history[-2:]):
@@ -47,7 +49,7 @@ def restore(folder):
     pair = []
     for row in history[-2:]:
         path = folder / row["file"]
-        bundle = json.loads(path.read_bytes())
+        bundle = read_json(path.read_bytes())
         verify_bundle(bundle)
         if not path.name.endswith("-" + bundle["sha256"][:16] + ".json"):
             raise ValueError("observation changed during recovery")

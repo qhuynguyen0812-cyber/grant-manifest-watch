@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 
 from policy import amount, check_manifest, inspect
 from sources import collect
+from strict_json import read_json
 
 
 def digest(obj):
@@ -128,9 +129,13 @@ def run(manifest_path, output, rounds, interval, *, resume=None):
                 time.sleep(delay)
 
         for i in range(count, rounds):
-            manifest = json.loads(manifest_path.read_text(encoding="utf-8-sig"))
+            manifest = read_json(manifest_path.read_text(encoding="utf-8-sig"))
             grants = check_manifest(manifest)
             snapshot = collect(grants)
+            # A manifest can change while the catalogue, prices and mints are in flight.
+            # Discard this round if it would report on superseded terms.
+            if read_json(manifest_path.read_text(encoding="utf-8-sig")) != manifest:
+                raise ValueError("manifest changed during collection, rerun with the current proposal")
             stamp = snapshot["captured_at"]
             if type(stamp) is not int or (prior and stamp <= prior[1]["evidence"]["snapshot"]["captured_at"]):
                 raise ValueError("observations must advance in time")
@@ -168,8 +173,11 @@ def main():
     p.add_argument("bundle", type=Path)
     args = parser.parse_args()
     if args.command == "replay":
-        bundle = json.loads(args.bundle.read_text(encoding="utf-8-sig"))
-        verify_bundle(bundle)
+        try:
+            bundle = read_json(args.bundle.read_text(encoding="utf-8-sig"))
+            verify_bundle(bundle)
+        except (ValueError, OSError, KeyError, TypeError, AttributeError) as exc:
+            parser.error(str(exc))
         print(report(bundle))
         return
     rounds, interval = getattr(args, "rounds", 1), getattr(args, "interval", 90)

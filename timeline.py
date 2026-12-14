@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 import re
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -11,6 +10,7 @@ from pathlib import Path
 from grantwatch import AWARD_TERMS, atomic_text, changes, verify_bundle
 from policy import amount, inspect
 from review_page import LABELS, h, link
+from strict_json import read_json
 
 
 def explain_edit(before, after, snapshot):
@@ -49,7 +49,7 @@ def replay(folder):
     for i, path in enumerate(paths, 1):
         if path.is_symlink() or not re.fullmatch(r"[0-9]{4,}-[0-9a-f]{16}\.json", path.name):
             raise ValueError("unexpected evidence filename")
-        bundle = json.loads(path.read_bytes())
+        bundle = read_json(path.read_bytes())
         rows = verify_bundle(bundle)
         if path.name != f"{i:04d}-{bundle['sha256'][:16]}.json":
             raise ValueError("missing, misplaced or renamed observation")

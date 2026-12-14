@@ -1,11 +1,11 @@
 """Recheck two example grant policies at a shared USD floor, without making requests."""
-import json
 from decimal import Decimal
 from pathlib import Path
 
 from grantwatch import atomic_text, evaluate, verify_bundle
 from review_page import h, link
 from timeline import replay, time_label
+from strict_json import read_json
 
 HERE = Path(__file__).resolve().parent
 DIR = HERE / "demo" / "floors"
@@ -31,9 +31,9 @@ def load_run(folder):
     records = replay(folder)
     if len(records) != 9:
         raise ValueError("The published case study needs all nine observations")
-    expected = json.loads((HERE / "examples/review.json").read_bytes())
+    expected = read_json((HERE / "examples/review.json").read_bytes())
     for record in records:
-        bundle = json.loads((folder / record["file"]).read_bytes())
+        bundle = read_json((folder / record["file"]).read_bytes())
         if bundle["evidence"]["manifest"] != expected:
             raise ValueError("Expected the unchanged example manifest")
         record["views"] = {limit: scenario(bundle, limit) for limit in LIMITS}

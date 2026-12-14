@@ -7,6 +7,7 @@ from pathlib import Path
 from grantwatch import verify_bundle
 from policy import TOKEN22, inspect
 from sources import MAINNET, rpc
+from strict_json import read_json
 
 ROOT = Path(__file__).resolve().parent
 SIGNATURES = (
@@ -65,7 +66,7 @@ def compare(signature, tx, row, snapshot):
 
 
 def main():
-    bundle = json.loads((ROOT / "demo/observation.json").read_bytes())
+    bundle = read_json((ROOT / "demo/observation.json").read_bytes())
     verify_bundle(bundle)
     evidence = bundle["evidence"]
     row = next(r for r in evidence["manifest"]["grants"] if r["id"] == "zero-fee-award")
