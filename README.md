@@ -14,9 +14,16 @@ Before a Solana grant goes out, will the recipient get the asset and value they 
 
 [Move the clock forward by one second](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/handoff/). At capture, the 50 PYUSD proposal met its $50 floor. The price was already four seconds old. A reviewer arriving 296 seconds later would see the last valid second. At 297 seconds the result changes to review. The delay is simulated using the first recorded quote.
 
-The table includes the first **25 consecutive observations** of a planned 49, captured between 04:48:07 and 18:17:13 UTC on 13 December 2026. With four fixed proposals, the agent recorded 94 holds, five requests for review and one pass. [Check 3](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/handoff/#round-3) lacked prices. [Check 19](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/handoff/#round-19) lacked Solana account data. The wrong mint was still detectable in both. The requested delay was 30 minutes after each check. Two gaps exceeded one hour, so this sample says nothing about uninterrupted availability.
+The table covers **all 49 planned checks** from 13 Dec 2026 04:48:07 to 14 Dec 2026 06:29:49 UTC. Four unchanged proposals produced 185 holds, 10 requests for review and 1 pass. Choose **Key checks** to see the first and last readings, changes, source errors, recoveries and longer intervals.
 
-Run `python handoff_demo.py` offline to verify the evidence hashes, replay all 100 decisions, cross-check this fixed sample with rational prices and integer fees, then rebuild the table. The [watcher version used for capture](https://github.com/qhuynguyen0812-cyber/grant-manifest-watch/commit/2a89aae9510c65df6e9aac96c340b630b0bb623a) predates the handoff check.
+The watcher held the grant with a mismatched mint even when a data source failed. None of the grants passed during those checks.
+
+- Check 3 lacked CoinGecko prices. The watcher sent 2 grants for review. All sources responded at check 4.
+- Check 19 lacked Solana account data. The watcher sent 3 grants for review. All sources responded at check 20.
+- Check 44 lacked CoinGecko prices. The watcher sent 2 grants for review. All sources responded at check 45.
+- Check 46 lacked Solana account data. The watcher sent 3 grants for review. All sources responded at check 47.
+
+The watcher requested a 30-minute delay. With a minute allowed for data collection, 3 intervals exceeded 31 minutes. The longest lasted 82 minutes and 17 seconds. There is no estimate for missing time. Run `python handoff_demo.py` offline to verify the evidence hashes, replay all 196 decisions, cross-check prices and fees with exact arithmetic and rebuild the table. The [watcher version used for capture](https://github.com/qhuynguyen0812-cyber/grant-manifest-watch/commit/2a89aae9510c65df6e9aac96c340b630b0bb623a) predates the handoff check.
 
 ## When the price service drops out
 

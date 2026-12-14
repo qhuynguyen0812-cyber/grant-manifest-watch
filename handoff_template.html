@@ -65,6 +65,18 @@ footer{padding:0 0 30px;overflow-wrap:anywhere}
  td:nth-child(4):before{content:"Copied mint"}td:nth-child(5):before{content:"BERN fee"}
  nav span{font-size:10px}nav a{font-size:14px}button{font-size:14px}
 }
+[hidden]{display:none!important}
+#filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:18px 0 12px}
+#filters button{padding:8px 14px}
+#filters output{font-size:14px;color:#3a594e;font-variant-numeric:tabular-nums}
+.before{display:inline-block;margin-top:4px;background:#e8efe8;border-radius:4px;padding:1px 5px;font-size:11px}
+.intervals{padding:14px 0;border-top:1px solid #c9d9d0;font-size:14px}
+.intervals a{display:inline-block;margin:4px 4px 0 0}
+tbody tr{scroll-margin:16px}
+@media(max-width:790px){tbody th{align-items:baseline;gap:8px}#filters output{flex-basis:100%}}
+@media(max-width:790px){caption{display:block;width:100%;padding:4px 0 14px}#filters button{min-height:44px}}
+.intervals{padding-bottom:8px}
+@media(max-width:510px){.counts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.counts b{padding:6px 8px}.intervals a{display:block;width:fit-content;padding:5px 0}}
 </style>
 <header><nav><a href="../index.html">← Grant review queue</a><span>RECORDED RUN</span></nav></header>
 <main>
@@ -85,18 +97,24 @@ footer{padding:0 0 30px;overflow-wrap:anywhere}
 <p id="why">296 seconds remain before the age limit. This checks the recorded quote only.</p>
 </div></section>
 <section>
-<div class="kicker">13 DEC 2026 · UTC · @@LENGTH@@</div>
+<div class="kicker">@@PERIOD@@ UTC · @@LENGTH@@</div>
 <h2>What happened while the agent ran?</h2>
-<p>These are the first 25 consecutive checks of a planned 49. Four sample grants stayed unchanged. Both stablecoin grants required $50. The other two tested a wrong mint and a fee above the allowed limit.</p>
-<div class="counts"><b>100 decisions</b><b class="hold">94 hold</b><b class="review">5 review</b><b class="pass">1 pass</b></div>
+<p>All @@COUNT@@ planned checks are shown. Four sample grants stayed unchanged. Both stablecoin grants required $50. The other two tested a wrong mint and a fee above the allowed limit.</p>
+<div class="counts"><b>@@TOTAL@@ decisions</b><b class="hold">@@HOLD@@ hold</b><b class="review">@@REVIEW@@ review</b><b class="pass">@@PASS@@ pass</b></div>
 <div class="events">
 <a class="paper" href="#round-3"><strong>03 · CoinGecko price unavailable ↘</strong>Both price checks needed review. The agent could still detect the wrong mint and the BERN fee.</a>
 <a class="paper" href="#round-19"><strong>19 · Solana account read failed ↘</strong>Three grants needed review. The copied mint still failed the address comparison.</a>
 </div>
-<p class="note">The watcher requested a 30-minute delay after each check. Two gaps exceeded an hour. No reading establishes the market price between checks. The agent never sent a transaction.</p>
+<p class="note">The watcher waits 30 minutes before fetching again. Intervals over 31 minutes are flagged. Prices between checks are unknown. No payments were sent.</p>
 </section>
+<div class="intervals"><b>Longer intervals</b><br>@@GAPS@@</div>
+<div id="filters" role="group" aria-label="Filter observations" hidden>
+<button id="all" aria-pressed="true">All checks</button>
+<button id="events" aria-pressed="false" title="First and last, changed decisions, source errors, recoveries and longer intervals">Key checks</button>
+<output id="tally" aria-live="polite"></output>
+</div>
 <div class="paper"><table>
-<caption>Select a check number for its JSON. Times show capture, before any simulated delay.</caption>
+<caption>Open the JSON for any check by selecting its number. All times are UTC.</caption>
 <thead><tr><th>Check · UTC</th><th>50 USDC</th><th>50 PYUSD</th><th>Copied mint</th><th>BERN fee</th><th>Observation</th></tr></thead>
 <tbody>@@ROWS@@</tbody></table></div>
 <footer>Market data by <a href="https://www.coingecko.com/en/api">CoinGecko</a> · Solana mainnet · Rebuild offline with <code>python handoff_demo.py</code>. The replay checks recorded evidence and calculations. A new decision needs fresh sources. <a href="../index.html">Return to the queue</a>.</footer>
@@ -121,5 +139,31 @@ function select(i){
 choices.forEach((b,i)=>b.addEventListener('click',()=>select(i)));
 group.hidden=false;
 select(0);
+
+const filters=document.getElementById('filters');
+const all=document.getElementById('all');
+const events=document.getElementById('events');
+const rows=Array.from(document.querySelectorAll('tbody tr'));
+function filter(keyOnly){
+  let count=0;
+  for(const row of rows){
+    row.hidden=keyOnly && !row.hasAttribute('data-event');
+    if(!row.hidden) count++;
+  }
+  all.setAttribute('aria-pressed',String(!keyOnly));
+  events.setAttribute('aria-pressed',String(keyOnly));
+  document.getElementById('tally').textContent=count+' of '+rows.length+' checks shown';
+}
+all.addEventListener('click',()=>filter(false));
+events.addEventListener('click',()=>filter(true));
+window.addEventListener('hashchange',()=>{
+  const target=rows.find(row=>'#'+row.id===location.hash);
+  if(target && target.hidden){
+    filter(false);
+    target.scrollIntoView();
+  }
+});
+filters.hidden=false;
+filter(false);
 </script>
 </html>

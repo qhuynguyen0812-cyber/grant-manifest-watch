@@ -1,4 +1,4 @@
-"""Build the static handoff experiment from the first 25 observations of one run."""
+"""Build the recorded handoff experiment and a short path through its evidence."""
 from collections import Counter
 from datetime import datetime, timezone
 import hashlib
@@ -13,21 +13,87 @@ from review_page import h
 
 HERE = Path(__file__).resolve().parent
 FOLDER = HERE / "demo" / "handoff"
-FINGERPRINT = "baabeeeb05b5410c01bc7eb90432f653788cdf2e63d6d0b08c1e133e739b98d0"
+EXPECTED = 49
+FINGERPRINT = "a207b6dc8bd73f37b9357803b182a67422241f888c23412b8af46f4256df603c"
+ORDER = ("travel-grant", "usd-floor", "copied-mint", "zero-fee-award")
+# The collector waits 30 minutes, then requests data. Allow one minute for collection.
+LONG_INTERVAL = 31 * 60
 
 
 def elapsed(seconds):
-    return f"{seconds // 3600:d}h {seconds % 3600 // 60:02d}m {seconds % 60:02d}s"
+    hours, rest = divmod(seconds, 3600)
+    return (f"{hours}h " if hours else "") + f"{rest // 60:02d}m {rest % 60:02d}s"
+
+
+def utc(stamp):
+    return datetime.fromtimestamp(stamp, timezone.utc)
+
+
+def event(step, previous):
+    """Keep simultaneous events distinct, including a slow check with a source failure."""
+    notes = []
+    if previous is None:
+        notes.append("First check")
+    else:
+        gap = step["stamp"] - previous["stamp"]
+        if gap > LONG_INTERVAL:
+            notes.append("Gap of " + elapsed(gap))
+        if previous["errors"] and not step["errors"]:
+            notes.append("Sources available again")
+        if step["changed"] and not step["errors"] and not previous["errors"]:
+            notes.append("Decision or reason changed")
+    notes.extend(f"{key} · {value}" for key, value in step["errors"].items())
+    return notes
+
+
+def explain(row, previous):
+    """Report exact USD, reason, and any switch in verdict since the preceding check."""
+    reason = row["reasons"][0].replace("_", " ").lower()
+    detail = "$" + row["net_usd"] if "net_usd" in row else reason
+    status = row["status"]
+    before = ""
+    if previous and previous["status"] != status:
+        before = f'<small class="before">was {h(previous["status"])}</small>'
+    return f'<td class="{status.lower()}">{status}<small>{h(detail)}</small>{before}</td>'
+
+
+def table(run):
+    rows = []
+    for i, step in enumerate(run, 1):
+        previous = run[i-2] if i > 1 else None
+        notes = event(step, previous)
+        if i == len(run):
+            notes.append("Last recorded check")
+        stamp = utc(step["stamp"])
+        date = stamp.strftime("%d %b")
+        clock = stamp.strftime("%H:%M:%S")
+        label = "<br>".join(h(note) for note in notes) or "No change in decision"
+        cells = "".join(explain(step["rows"][key], previous["rows"][key] if previous else None)
+                        for key in ORDER)
+        flag = ' data-event' if notes else ""
+        rows.append(f'<tr id="round-{i}"{flag}><th scope="row"><a href="{step["file"]}" '
+                    f'aria-label="Evidence for check {i}">{i:02d} ↗</a>'
+                    f'<small>{date} · {clock}</small></th>{cells}<td>{label}</td></tr>')
+    return "\n".join(rows)
+
+
+def gaps(run):
+    links = []
+    for i, (before, after) in enumerate(zip(run, run[1:]), 2):
+        gap = after["stamp"] - before["stamp"]
+        if gap > LONG_INTERVAL:
+            links.append(f'<a href="#round-{i}">Check {i} · {elapsed(gap)}</a>')
+    return " &nbsp; ".join(links) or "None"
 
 
 def render(folder=FOLDER):
-    run = audit(folder, expected=25)
+    run = audit(folder, expected=EXPECTED)
     bundles = [json.loads((folder / item["file"]).read_bytes()) for item in run]
     fingerprint = hashlib.sha256("".join(b["sha256"] for b in bundles).encode()).hexdigest()
     if fingerprint != FINGERPRINT:
         raise ValueError("different recordings from the published experiment")
     totals = Counter(row["status"] for step in run for row in step["rows"].values())
-    if totals != {"PASS": 1, "HOLD": 94, "REVIEW": 5}:
+    if totals != {"HOLD": 185, "PASS": 1, "REVIEW": 10}:
         raise ValueError("decision totals changed")
     first = bundles[0]
     manifest = first["evidence"]["manifest"]
@@ -41,34 +107,21 @@ def render(folder=FOLDER):
         scenarios.append({"delay": delay, "age": grant["age_seconds"], "status": grant["status"]})
     if [s["status"] for s in scenarios] != ["PASS", "PASS", "REVIEW", "REVIEW"]:
         raise ValueError("unexpected quote lifetime")
-    items = []
-    for i, step in enumerate(run):
-        stamp = datetime.fromtimestamp(step["stamp"], timezone.utc).strftime("%H:%M:%S")
-        gap = step["stamp"] - run[i - 1]["stamp"] if i else 0
-        if step["errors"]:
-            label = ", ".join(f"{k} · {v}" for k, v in step["errors"].items())
-        elif gap > 3600:
-            label = "Gap of " + elapsed(gap)
-        elif i and run[i - 1]["errors"]:
-            label = "Sources available again"
-        else:
-            label = "Sources available"
-        data = []
-        for key in ("travel-grant", "usd-floor", "copied-mint", "zero-fee-award"):
-            row = step["rows"][key]
-            reason = row["reasons"][0].replace("_", " ").lower()
-            detail = "$" + row["net_usd"] if "net_usd" in row else reason
-            data.append(f'<td class="{row["status"].lower()}">{row["status"]}<small>{h(detail)}</small></td>')
-        items.append(f'<tr id="round-{i+1}"><th scope="row"><a href="{step["file"]}" '
-                     f'aria-label="Evidence for check {i+1}">{i+1:02d} ↗</a><small>{stamp}</small></th>'
-                     + "".join(data) + f'<td>{h(label)}</td></tr>')
     template = (HERE / "handoff_template.html").read_text(encoding="utf8")
+    period = utc(captured).strftime("%d %b %Y %H:%M:%S") + " to " + utc(run[-1]["stamp"]).strftime("%d %b %Y %H:%M:%S")
     return (template.replace("@@SCENARIOS@@", json.dumps(scenarios))
             .replace("@@BUNDLE@@", run[0]["file"])
             .replace("@@LENGTH@@", elapsed(run[-1]["stamp"] - captured))
-            .replace("@@ROWS@@", "\n".join(items)))
+            .replace("@@PERIOD@@", period)
+            .replace("@@COUNT@@", str(len(run)))
+            .replace("@@TOTAL@@", str(sum(totals.values())))
+            .replace("@@HOLD@@", str(totals["HOLD"]))
+            .replace("@@REVIEW@@", str(totals["REVIEW"]))
+            .replace("@@PASS@@", str(totals["PASS"]))
+            .replace("@@GAPS@@", gaps(run))
+            .replace("@@ROWS@@", table(run)))
 
 
 if __name__ == "__main__":
     atomic_text(FOLDER / "index.html", render())
-    print("25 consecutive checks, 100 decisions verified. Open demo/handoff/index.html.")
+    print(f"{EXPECTED} checks, {EXPECTED * len(ORDER)} decisions verified. Open demo/handoff/index.html.")

@@ -57,7 +57,7 @@ class HandoffTests(unittest.TestCase):
         self.assertEqual([x["status"] for x in rows], ["REVIEW", "HOLD", "PASS", "HOLD"])
 
     def test_unavailable_stays_review_without_promotion(self):
-        for i in (3, 19):
+        for i in (3, 19, 44, 46):
             b = json.loads(next(handoff_demo.FOLDER.glob(f"{i:04d}-*.json")).read_bytes())
             rows = handoff.assess(b, self.terms, b["evidence"]["snapshot"]["captured_at"] + 3600)["rows"]
             self.assertEqual([r["status"] for r in rows], [r["recorded"] for r in rows])
@@ -132,6 +132,46 @@ class HandoffTests(unittest.TestCase):
     def test_rebuild_demo(self):
         text = handoff_demo.render()
         self.assertEqual(text, (handoff_demo.FOLDER / "index.html").read_text("utf8"))
-        self.assertEqual(text.count('<tr id="round-'), 25)
+        self.assertEqual(text.count('<tr id="round-'), handoff_demo.EXPECTED)
         self.assertNotIn("@@", text)
 
+    def test_interval_threshold_and_source_errors_are_independent(self):
+        earlier = {"stamp": 1, "errors": {}}
+        current = {"stamp": 1861, "errors": {}, "changed": []}
+        self.assertEqual(handoff_demo.event(current, earlier), [])
+        current["errors"] = {"quotes": "missing"}
+        current["stamp"] += 1
+        self.assertEqual(handoff_demo.event(current, earlier),
+                         ["Gap of 31m 01s", "quotes · missing"])
+        following = {"stamp": 3662, "errors": {}, "changed": ["usd-floor"]}
+        self.assertEqual(handoff_demo.event(following, current), ["Sources available again"])
+
+    def test_offline_navigation_links_to_each_gap_and_recovery(self):
+        page = handoff_demo.render()
+        run = handoff_demo.audit(handoff_demo.FOLDER, expected=handoff_demo.EXPECTED)
+        previous = None
+        events = {1, handoff_demo.EXPECTED}
+        gaps = set()
+        for i, step in enumerate(run, 1):
+            if previous and step["stamp"] - previous["stamp"] > 1860:
+                gaps.add(i)
+            if step["errors"] or (previous and previous["errors"]) or step["changed"]:
+                events.add(i)
+            previous = step
+        self.assertTrue({3, 4, 19, 20} <= events)
+        self.assertTrue({14, 18, 32} <= gaps)
+        for number in sorted(events | gaps):
+            self.assertIn(f'<tr id="round-{number}" data-event>', page)
+        for number in sorted(gaps):
+            self.assertIn(f'<a href="#round-{number}">Check {number} · ', page)
+        self.assertIn('class="before">was PASS', page)
+        self.assertIn("13 Dec · 04:48:07", page)
+
+    def test_table_preserves_dates_across_midnight_utc(self):
+        row = {"status": "HOLD", "reasons": ["BELOW_USD_FLOOR"]}
+        step = {"file": "test.json", "stamp": 86399, "rows": dict.fromkeys(handoff_demo.ORDER, row),
+                "changed": [], "errors": {}}
+        table = handoff_demo.table([step, dict(step, stamp=86401)])
+        self.assertIn("01 Jan · 23:59:59", table)
+        self.assertIn("02 Jan · 00:00:01", table)
+        self.assertIn("Last recorded check", table)
