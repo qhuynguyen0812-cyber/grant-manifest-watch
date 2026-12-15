@@ -32,6 +32,18 @@ Run [`python recovery.py`](recovery.py) offline. One uninterrupted replay establ
 
 All **98 interruptions** recovered without another fetch. The [49 pairs of SHA-256 hashes](demo/recovery.json) cover the rebuilt queue and page at each step. These are simulated exceptions between completed atomic writes, using recorded inputs and a controlled clock. They do not test disk failure, power loss or recovery of prices between observations.
 
+## Will the quote last until the reviewer reaches it?
+
+[Compare the original order with reviewing the 50 PYUSD grant first](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/handoff/#serial). The [first recorded manifest](demo/handoff/0001-3d4303766d28c486.json) puts this grant third. The price was four seconds old. At 98 seconds per row its age at the end of review would be 298 seconds. At 99 seconds per row it would be 301 seconds and the agent asks for a fresh check. Moving this row to the front for comparison leaves 197 seconds. The three held rows remain held.
+
+```sh
+python handoff.py runs/review-YOUR_DIRECTORY examples/review.json --seconds-per-row 99
+```
+
+Use the current manifest for your run. The optional duration is a whole number of seconds from 0 to 300. Zero keeps the original handoff. With a positive duration the report follows the current file order and checks each passing price at its projected finish time. Every row takes time, including holds. The agent never rearranges or edits the manifest. A changed grant still requires a new observation.
+
+The shared reserve applies once before row one. For row *k* starting at 1, add the reserve and *k* times the duration to the current quote age. Exactly 300 seconds is allowed. If the per-row delay pushes a pass past the limit, the row becomes `REVIEW` with reason `SERIAL_REVIEW_TOO_LATE`. The last start time refers to starting the whole review. A later grant does not extend an earlier quote. Run a new check before relying on prices again. Review durations are illustrative, and this tool makes no payments.
+
 ## Can the reviewer finish in time?
 
 [Try a 60-second review](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/handoff/). Select **3m 57s later**. The price still passes, but 59 seconds remain. Check **Allow 60 seconds for review** to see the watcher request a fresh observation. Step back to **3m 56s later**. The same grant now has exactly one minute left.
@@ -184,7 +196,7 @@ Use either command below to build a portable HTML report. Keep the JSON files be
 ```sh
 python review_page.py demo/observation.json review.html --example
 # Rebuild the published example with its separate, recorded fee check
-python review_page.py demo/observation.json demo/index.html --example --history-page demo/history.html --bern-check demo/bern-settlement.json --timeline-page demo/watch/timeline.html --floor-page demo/floors/index.html --edits-page demo/edits/timeline.html --boundary-page demo/boundary/index.html --handoff-page demo/handoff/index.html
+python review_page.py demo/observation.json demo/index.html --example --history-page demo/history.html --bern-check demo/bern-settlement.json --timeline-page demo/watch/timeline.html --floor-page demo/floors/index.html --edits-page demo/edits/timeline.html --boundary-page demo/boundary/index.html --handoff-page demo/handoff/index.html --overlap-page demo/boundary/overlap.html
 python review_page.py demo/round-two.json history.html --previous demo/round-one.json --example
 ```
 

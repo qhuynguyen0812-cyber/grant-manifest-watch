@@ -92,6 +92,22 @@ tbody tr{scroll-margin:16px}
 #recovery .proof{border-top:1px solid #c9d9d0;padding-top:12px}
 #recovery code{overflow-wrap:anywhere}
 @media(max-width:730px){#recovery ol{grid-template-columns:1fr}}
+#serial{padding:clamp(13px,3vw,26px);scroll-margin-top:12px}
+#pace{display:flex;gap:7px;max-width:420px;margin:15px 0 0}
+#pace button{flex:1;padding:9px 3px;min-height:44px}
+#plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:12px 0 16px}
+#plans h3{font-size:23px;font-variant-numeric:tabular-nums;margin:3px 0}
+#plans .expired .kicker{color:#754e00}
+#plans ol{margin:8px 0 12px;padding:0;list-style-position:inside;font-size:14px}
+#plans li{padding:4px 7px;border-bottom:1px solid #31544126;overflow-wrap:anywhere}
+#plans .key{background:#fff9;font-weight:bold;border-left:4px solid}
+#plans p,#serial code{font-size:14px;overflow-wrap:anywhere}
+@media(max-width:640px){
+ #plans{grid-template-columns:1fr;gap:9px}
+ #plans .readout{padding:12px}
+ #plans ol{margin:5px 0}
+ #plans li{padding:2px 4px}
+}
 </style>
 <header><nav><a href="../index.html">← Grant review queue</a><span>RECORDED RUN</span></nav></header>
 <main>
@@ -114,6 +130,28 @@ tbody tr{scroll-margin:16px}
 <p id="why">296 seconds remain before the age limit. This checks the recorded quote only.</p>
 <p id="hint">Try 3m 57s with the box checked. Does a reviewer still have a full minute?<code id="flag">--reserve-seconds 0</code></p>
 </div></section>
+<section id="serial" class="paper" aria-labelledby="serial-title">
+<div class="kicker">CHECK 01 / ONE REVIEWER</div>
+<h2 id="serial-title">Will the quote last until row three?</h2>
+<p>One grant passed at capture. It was third in the file. Start the review immediately and spend the same time on every row, including holds. Compare the original order with reviewing that grant first.</p>
+<div id="pace" role="group" aria-label="Simulated seconds per row" hidden>
+<button aria-pressed="false">60 s</button><button aria-pressed="false">98 s</button><button aria-pressed="true">99 s</button><button aria-pressed="false">120 s</button>
+</div>
+<p class="note" id="pace-label">99 seconds per row · 4 seconds old at capture · 300 second limit</p>
+<div id="plans" aria-live="polite" aria-atomic="true">
+<div class="readout expired"><div class="kicker">ORIGINAL ORDER</div>
+<h3>REVIEW · 301s</h3><p>4 + 3 × 99 = 301 seconds</p>
+<ol><li>travel-grant</li><li>copied-mint</li><li class="key">usd-floor · 50 PYUSD</li><li>zero-fee-award</li></ol>
+<strong>1 second too late</strong></div>
+<div class="readout"><div class="kicker">IF REVIEWED FIRST</div>
+<h3>PASS · 103s</h3><p>4 + 1 × 99 = 103 seconds</p>
+<ol><li class="key">usd-floor · 50 PYUSD</li><li>travel-grant</li><li>copied-mint</li><li>zero-fee-award</li></ol>
+<strong>197 seconds to spare</strong></div>
+</div>
+<p id="serial-note">At 98 seconds per row, the original order finishes this grant with two seconds to spare. At 99, it needs a new check. The other three grants stay on hold in either order.</p>
+<p class="note">This models review time only. An unexpired quote can still change. <a href="../boundary/overlap.html">See two different outcomes at 103 seconds</a>.</p>
+<p class="note"><a href="0001-3d4303766d28c486.json">Recorded terms and CoinGecko prices ↗</a> · Run <code>handoff.py</code> with <code id="pace-code">--seconds-per-row 99</code> on your own queue. The agent uses the order in your current file and never reorders it.</p>
+</section>
 <section>
 <div class="kicker">13 Dec 2026 04:48:07 to 14 Dec 2026 06:29:49 UTC · 25h 41m 42s</div>
 <h2>What happened while the agent ran?</h2>
@@ -199,6 +237,34 @@ tbody tr{scroll-margin:16px}
 <footer>Market data by <a href="https://www.coingecko.com/en/api">CoinGecko</a> · Solana mainnet · Rebuild offline with <code>python handoff_demo.py</code>. The replay checks recorded evidence and calculations. A new decision needs fresh sources. <a href="../index.html">Return to the queue</a>.</footer>
 </main>
 <script>
+{
+  const scenarios = [{"seconds": 60, "position": 3, "age": 184, "status": "PASS", "order": ["travel-grant", "copied-mint", "usd-floor", "zero-fee-award"]}, {"seconds": 60, "position": 1, "age": 64, "status": "PASS", "order": ["usd-floor", "travel-grant", "copied-mint", "zero-fee-award"]}, {"seconds": 98, "position": 3, "age": 298, "status": "PASS", "order": ["travel-grant", "copied-mint", "usd-floor", "zero-fee-award"]}, {"seconds": 98, "position": 1, "age": 102, "status": "PASS", "order": ["usd-floor", "travel-grant", "copied-mint", "zero-fee-award"]}, {"seconds": 99, "position": 3, "age": 301, "status": "REVIEW", "order": ["travel-grant", "copied-mint", "usd-floor", "zero-fee-award"]}, {"seconds": 99, "position": 1, "age": 103, "status": "PASS", "order": ["usd-floor", "travel-grant", "copied-mint", "zero-fee-award"]}, {"seconds": 120, "position": 3, "age": 364, "status": "REVIEW", "order": ["travel-grant", "copied-mint", "usd-floor", "zero-fee-award"]}, {"seconds": 120, "position": 1, "age": 124, "status": "PASS", "order": ["usd-floor", "travel-grant", "copied-mint", "zero-fee-award"]}];
+  const group = document.getElementById('pace');
+  const controls = [...group.querySelectorAll('button')];
+  const cards = [...document.querySelectorAll('#plans .readout')];
+  function changePace(index) {
+    const pair = scenarios.slice(index*2, index*2+2);
+    const seconds = pair[0].seconds;
+    controls.forEach((btn, i) => btn.setAttribute('aria-pressed', String(index === i)));
+    document.getElementById('pace-code').textContent = '--seconds-per-row ' + seconds;
+    document.getElementById('pace-label').textContent =
+      seconds + ' seconds per row · 4 seconds old at capture · 300 second limit';
+    cards.forEach((card, i) => {
+      const row = pair[i];
+      card.classList.toggle('expired', row.status === 'REVIEW');
+      card.querySelector('h3').textContent = row.status+' · '+row.age+'s';
+      card.querySelector('p').textContent = '4 + '+row.position+' × '+seconds+' = '+row.age+' seconds';
+      const difference = 300 - row.age;
+      const amount = Math.abs(difference);
+      card.querySelector('strong').textContent = amount + (amount === 1 ? ' second' : ' seconds') +
+        (difference < 0 ? ' too late' : ' to spare');
+    });
+  }
+  controls.forEach((btn, i) => btn.addEventListener('click', () => changePace(i)));
+  group.hidden = false;
+  changePace(2);
+}
+
 const scenarios=[{"delay": 0, "age": 4, "status": "PASS", "reserved": "PASS"}, {"delay": 236, "age": 240, "status": "PASS", "reserved": "PASS"}, {"delay": 237, "age": 241, "status": "PASS", "reserved": "REVIEW"}, {"delay": 296, "age": 300, "status": "PASS", "reserved": "REVIEW"}, {"delay": 297, "age": 301, "status": "REVIEW", "reserved": "REVIEW"}, {"delay": 600, "age": 604, "status": "REVIEW", "reserved": "REVIEW"}];
 const group=document.getElementById('options');
 const choices=Array.from(group.querySelectorAll('button'));

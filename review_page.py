@@ -176,6 +176,8 @@ def page(bundle, evidence_name, example=False, previous=None, previous_name=None
             raise ValueError("The handoff replay belongs to the example queue.")
         story = (f'<p class="note">{link(handoff_name, "Is a pass still fresh five minutes later?")} '
                  'Move the clock forward and filter the recorded checks by changes, outages and gaps.</p>'
+                 f'<p class="note">{link(handoff_name + "#serial", "What if you review the grants one by one?")} '
+                 'Compare 98 and 99 seconds per row. Keep the grant terms fixed.</p>'
                  f'<p class="note">{link(handoff_name + "#recovery", "What if the watcher stops mid-save?")} '
                  'Inspect the recovery of check 19 and repeat 98 simulated interruptions offline.</p>') + story
     if story:

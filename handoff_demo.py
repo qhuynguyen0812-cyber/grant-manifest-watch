@@ -87,6 +87,29 @@ def gaps(run):
     return " &nbsp; ".join(links) or "None"
 
 
+def serial_example(bundle):
+    """Change only the review schedule. Leave all recorded terms and prices intact."""
+    data = bundle["evidence"]
+    grants = data["manifest"]["grants"]
+    if [r["id"] for r in grants] != ["travel-grant", "copied-mint", "usd-floor", "zero-fee-award"]:
+        raise ValueError("recorded review order changed")
+    upfront = [grants[2], grants[0], grants[1], grants[3]]
+    examples = []
+    for seconds in (60, 98, 99, 120):
+        for order in (grants, upfront):
+            check = assess(bundle, {"grants": order}, data["snapshot"]["captured_at"],
+                           seconds_per_row=seconds)
+            item = next(r for r in check["rows"] if r["id"] == "usd-floor")
+            if sum(r["status"] == "HOLD" for r in check["rows"]) != 3:
+                raise ValueError("a held grant changed")
+            examples.append(dict(seconds=seconds, position=item["review_position"],
+                                 age=item["projected_age_seconds"], status=item["status"],
+                                 order=[r["id"] for r in check["rows"]]))
+    if [r["status"] for r in examples] != ["PASS"] * 4 + ["REVIEW", "PASS"] * 2:
+        raise ValueError("review boundary changed")
+    return examples
+
+
 def render(folder=FOLDER):
     run = audit(folder, expected=EXPECTED)
     bundles = [read_json((folder / item["file"]).read_bytes()) for item in run]
@@ -116,6 +139,7 @@ def render(folder=FOLDER):
     period = utc(captured).strftime("%d %b %Y %H:%M:%S") + " to " + utc(run[-1]["stamp"]).strftime("%d %b %Y %H:%M:%S")
     return (template.replace("@@SCENARIOS@@", json.dumps(scenarios))
             .replace("@@BUNDLE@@", run[0]["file"])
+            .replace("@@SERIAL@@", json.dumps(serial_example(first)))
             .replace("@@LENGTH@@", elapsed(run[-1]["stamp"] - captured))
             .replace("@@PERIOD@@", period)
             .replace("@@COUNT@@", str(len(run)))
