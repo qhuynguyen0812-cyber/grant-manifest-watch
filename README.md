@@ -10,6 +10,14 @@ Before a Solana grant goes out, will the recipient get the asset and value they 
 
 **Would a 1,000 BERN award arrive in full?** The recorded fee leaves 973.1 BERN, so the agent holds the example grant. [Check the fee against real transfers](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/#fee-check) in two mainnet transactions. The same rule accounted for all six balance changes across four transfers, including an account that forwarded everything. These transactions were selected after settlement to check the arithmetic.
 
+## Would a stale queue reach the reviewer?
+
+[Replay the interrupted save at check 19](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/handoff/#recovery). Check 18 held four awards. A Solana lookup then failed. Stop the watcher after writing page 19 and the old queue still lists four holds. The handoff command refuses to return those results. Resume at the same target count and the queue shows one hold and three requests for review.
+
+Run [`python recovery.py`](recovery.py) offline. One uninterrupted replay establishes a reference for every check. Two more runs stop after each evidence write or each page write. The drill checks the files at interruption, rejects incomplete handoffs, resumes through the normal watch command and compares every repaired queue and page with its reference. It also checks the original evidence and counts calls to the simulated collector.
+
+All **98 interruptions** recovered without another fetch. The [49 pairs of SHA-256 hashes](demo/recovery.json) cover the rebuilt queue and page at each step. These are simulated exceptions between completed atomic writes, using recorded inputs and a controlled clock. They do not test disk failure, power loss or recovery of prices between observations.
+
 ## Can the reviewer finish in time?
 
 [Try a 60-second review](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/handoff/). Select **3m 57s later**. The price still passes, but 59 seconds remain. Check **Allow 60 seconds for review** to see the watcher request a fresh observation. Step back to **3m 56s later**. The same grant now has exactly one minute left.

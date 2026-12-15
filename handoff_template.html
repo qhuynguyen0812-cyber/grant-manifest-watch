@@ -82,6 +82,16 @@ tbody tr{scroll-margin:16px}
 @media(max-width:790px){caption{display:block;width:100%;padding:4px 0 14px}#filters button{min-height:44px}}
 .intervals{padding-bottom:8px}
 @media(max-width:510px){.counts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.counts b{padding:6px 8px}.intervals a{display:block;width:fit-content;padding:5px 0}}
+#recovery{scroll-margin:12px;background:#fff;border:1px solid #bbd2c8;border-radius:14px;padding:clamp(14px,3vw,26px)}
+#recovery h2{margin-top:6px}
+#recovery ol{display:grid;gap:12px;list-style:none;padding:0;grid-template-columns:repeat(3,minmax(0,1fr))}
+#recovery li{background:#f0f4ef;border-radius:10px;padding:15px;font-size:15px}
+#recovery li:nth-child(2){background:#fff0d4}
+#recovery li:last-child{background:#dff4e9}
+#recovery li strong{font-size:16px;display:block;line-height:1.35;margin:5px 0 8px}
+#recovery .proof{border-top:1px solid #c9d9d0;padding-top:12px}
+#recovery code{overflow-wrap:anywhere}
+@media(max-width:730px){#recovery ol{grid-template-columns:1fr}}
 </style>
 <header><nav><a href="../index.html">← Grant review queue</a><span>RECORDED RUN</span></nav></header>
 <main>
@@ -114,6 +124,19 @@ tbody tr{scroll-margin:16px}
 <a class="paper" href="#round-19"><strong>19 · Solana account read failed ↘</strong>Three grants needed review. The copied mint still failed the address comparison.</a>
 </div>
 <p class="note">The watcher waits 30 minutes before fetching again. Intervals over 31 minutes are flagged. Prices between checks are unknown. No payments were sent.</p>
+</section>
+<section id="recovery" aria-labelledby="recovery-title">
+<div class="kicker">OFFLINE REPLAY / SIMULATED INTERRUPTION</div>
+<h2 id="recovery-title">The page says 19. The queue says 18.</h2>
+<p>The Solana account lookup failed at check 19. What would a reviewer see if the watcher stopped before updating the queue?</p>
+<ol>
+<li><a href="#round-18">18 · Prior check</a><strong>Four holds</strong>Two values fell short. A mint was wrong and a fee was too high.</li>
+<li><a href="#round-19">19 · Stop after page save</a><strong>Handoff refused</strong>The new evidence is on disk. The old queue still lists four holds. The reviewer command detects the gap and stops.</li>
+<li><b>19 · Resume</b><strong>One hold, three reviews</strong>The watcher rebuilds the queue from check 19. The wrong mint still fails. Three rows need a new chain read.</li>
+</ol>
+<p class="proof"><b>98 of 98 interrupted saves recovered.</b> We stopped once after saving evidence and once after writing the page at each of 49 checks. Each repaired page and queue matched the uninterrupted run byte for byte. Recovery made no extra source calls.</p>
+<p class="note">The outages were recorded. The stops were simulated with saved inputs and a controlled clock. This tests application writes on a local filesystem. It cannot restore missed market data.</p>
+<p class="note">Run <code>python recovery.py</code> from the project root. <a href="../recovery.json">Inspect the 49 pairs of hashes</a> · <a href="#round-20">See the next chain read</a></p>
 </section>
 <div class="intervals"><b>Longer intervals</b><br>@@GAPS@@</div>
 <div id="filters" role="group" aria-label="Filter observations" hidden>

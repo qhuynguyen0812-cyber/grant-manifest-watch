@@ -175,7 +175,9 @@ def page(bundle, evidence_name, example=False, previous=None, previous_name=None
         if not example:
             raise ValueError("The handoff replay belongs to the example queue.")
         story = (f'<p class="note">{link(handoff_name, "Is a pass still fresh five minutes later?")} '
-                 'Move the clock forward and filter the recorded checks by changes, outages and gaps.</p>') + story
+                 'Move the clock forward and filter the recorded checks by changes, outages and gaps.</p>'
+                 f'<p class="note">{link(handoff_name + "#recovery", "What if the watcher stops mid-save?")} '
+                 'Inspect the recovery of check 19 and repeat 98 simulated interruptions offline.</p>') + story
     if story:
         story = '<section class="history experiments"><h2>Replay the agent</h2>' + story + '</section>'
     snap = bundle["evidence"]["snapshot"]
