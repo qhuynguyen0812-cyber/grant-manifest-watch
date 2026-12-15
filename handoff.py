@@ -13,8 +13,10 @@ from policy import check_manifest, MAX_QUOTE_AGE
 from strict_json import read_json
 
 
-def assess(bundle, manifest, now=None):
+def assess(bundle, manifest, now=None, *, reserve_seconds=0):
     """Never promote a hold, a missing input or a failed check from an old run."""
+    if type(reserve_seconds) is not int or not 0 <= reserve_seconds <= MAX_QUOTE_AGE:
+        raise ValueError(f"reserve must be between 0 and {MAX_QUOTE_AGE} whole seconds")
     rows = verify_bundle(bundle)
     current = check_manifest(manifest)
     saved = bundle["evidence"]["manifest"]["grants"]
@@ -33,38 +35,54 @@ def assess(bundle, manifest, now=None):
             age = row["quote_age_seconds"] + now - captured
             item["age_seconds"] = age
             item["last_valid_unix"] = now + MAX_QUOTE_AGE - age
+            item["seconds_remaining"] = max(0, MAX_QUOTE_AGE - age)
+            item["last_start_unix"] = item["last_valid_unix"] - reserve_seconds
             if age > MAX_QUOTE_AGE:
                 item.update(status="REVIEW", reason="QUOTE_EXPIRED_SINCE_CAPTURE")
+            elif age + reserve_seconds > MAX_QUOTE_AGE:
+                item.update(status="REVIEW", reason="QUOTE_WINDOW_TOO_SHORT")
         result.append(item)
     return {"evidence": bundle["sha256"], "captured_at": captured, "checked_at": now,
-            "rows": result, "all_current_pass": all(r["status"] == "PASS" for r in result)}
+            "reserve_seconds": reserve_seconds, "rows": result, "all_current_pass": all(r["status"] == "PASS" for r in result)}
 
 
-def latest(folder, manifest_path):
+def latest(folder, manifest_path, *, reserve_seconds=0):
     # Treat the queue as an index only. Recompute the verdicts from the bundle.
     queue_path = folder / "queue.json"
+    if queue_path.is_symlink() or not queue_path.is_file():
+        raise ValueError("expected a regular local queue")
     index = queue_path.read_bytes()
     queue = read_json(index)
     name = queue["bundle"]
     if not isinstance(name, str) or not re.fullmatch(r"[0-9]{4,}-[0-9a-f]{16}\.json", name):
         raise ValueError("expected a local observation filename")
     path = folder / name
-    if path.is_symlink():
+    if path.is_symlink() or not path.is_file():
         raise ValueError("observation must be a regular local file")
-    bundle = read_json(path.read_bytes())
+    observation = path.read_bytes()
+    bundle = read_json(observation)
     if (name != f"{int(name.split('-')[0]):04d}-{bundle['sha256'][:16]}.json"
             or queue["observed_at"] != bundle["evidence"]["snapshot"]["captured_at"]):
         raise ValueError("queue does not match evidence")
     manifest = manifest_path.read_bytes()
-    result = assess(bundle, read_json(manifest))
+    terms = read_json(manifest)
+    result = assess(bundle, terms, reserve_seconds=reserve_seconds)
     # An interrupted or simultaneous write may leave the queue one round behind.
     files = sorted((p.name for p in folder.glob("*.json") if p.name != "queue.json"),
                    key=lambda f: (len(f), f))
     if (not files or files[-1] != name or len(files) != int(name.split("-")[0])
             or any(not re.fullmatch(f"{i:04d}-[0-9a-f]{{16}}\\.json", f)
                    for i, f in enumerate(files, 1))
-            or queue_path.read_bytes() != index or manifest_path.read_bytes() != manifest):
+            or path.is_symlink() or path.read_bytes() != observation
+            or queue_path.is_symlink() or queue_path.read_bytes() != index
+            or manifest_path.read_bytes() != manifest):
         raise ValueError("run incomplete or changed during handoff")
+    # Directory checks can cross the deadline on a slow disk.
+    finished = int(time.time())
+    if finished < result["checked_at"]:
+        raise ValueError("clock moved backwards during handoff")
+    if finished != result["checked_at"]:
+        return assess(bundle, terms, finished, reserve_seconds=reserve_seconds)
     return result
 
 
@@ -72,9 +90,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run", type=Path, help="one review-* directory from the watcher")
     parser.add_argument("manifest", type=Path, help="the current proposal file")
+    parser.add_argument("--reserve-seconds", type=int, default=0,
+                        help="require this much quote lifetime at handoff (0 to 300 seconds)")
     args = parser.parse_args()
     try:
-        result = latest(args.run, args.manifest)
+        result = latest(args.run, args.manifest, reserve_seconds=args.reserve_seconds)
     except (ValueError, OSError, KeyError, IndexError, TypeError, AttributeError, ArithmeticError) as exc:
         print(json.dumps({"all_current_pass": False, "error": str(exc)}), file=sys.stderr)
         return 2

@@ -102,11 +102,15 @@ def render(folder=FOLDER):
     age = run[0]["rows"]["usd-floor"]["quote_age_seconds"]
     remaining = MAX_QUOTE_AGE - age
     scenarios = []
-    for delay in (0, remaining, remaining + 1, 600):
+    for delay in (0, remaining - 60, remaining - 59, remaining, remaining + 1, 600):
         result = assess(first, manifest, captured + delay)
         grant = next(r for r in result["rows"] if r["id"] == "usd-floor")
-        scenarios.append({"delay": delay, "age": grant["age_seconds"], "status": grant["status"]})
-    if [s["status"] for s in scenarios] != ["PASS", "PASS", "REVIEW", "REVIEW"]:
+        buffered = assess(first, manifest, captured + delay, reserve_seconds=60)
+        guarded = next(r for r in buffered["rows"] if r["id"] == "usd-floor")
+        scenarios.append({"delay": delay, "age": grant["age_seconds"], "status": grant["status"],
+                          "reserved": guarded["status"]})
+    if ([s["status"] for s in scenarios] != ["PASS"] * 4 + ["REVIEW"] * 2
+            or [s["reserved"] for s in scenarios] != ["PASS"] * 2 + ["REVIEW"] * 4):
         raise ValueError("unexpected quote lifetime")
     template = (HERE / "handoff_template.html").read_text(encoding="utf8")
     period = utc(captured).strftime("%d %b %Y %H:%M:%S") + " to " + utc(run[-1]["stamp"]).strftime("%d %b %Y %H:%M:%S")

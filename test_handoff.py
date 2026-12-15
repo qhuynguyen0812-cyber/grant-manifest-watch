@@ -63,6 +63,60 @@ class HandoffTests(unittest.TestCase):
             self.assertEqual([r["status"] for r in rows], [r["recorded"] for r in rows])
             self.assertNotIn("PASS", [r["status"] for r in rows])
 
+    def test_reserve_boundary_never_promotes_other_grants(self):
+        for reserve in (0, 1, 60, 295, 296, 297, 300):
+            for delay in (0, 1, 235, 236, 237, 295, 296, 297, 600):
+                result = handoff.assess(self.sample, self.terms, self.t + delay, reserve_seconds=reserve)
+                row = result["rows"][2]
+                self.assertEqual(row["status"] == "PASS", delay + reserve <= 296)
+                self.assertEqual(row["last_start_unix"], self.t + 296 - reserve)
+                self.assertEqual(row["seconds_remaining"], max(0, 296 - delay))
+                for item in result["rows"]:
+                    if item["recorded"] != "PASS":
+                        self.assertEqual(item["recorded"], item["status"])
+                if delay > 296:
+                    self.assertEqual(row["reason"], "QUOTE_EXPIRED_SINCE_CAPTURE")
+                elif delay + reserve > 296:
+                    self.assertEqual(row["reason"], "QUOTE_WINDOW_TOO_SHORT")
+
+    def test_bad_reserve(self):
+        for reserve in (-1, 301, 3.4, True, "60", None):
+            with self.assertRaisesRegex(ValueError, "reserve"):
+                handoff.assess(self.sample, self.terms, self.t, reserve_seconds=reserve)
+
+    def test_elapsed_time_during_disk_check(self):
+        self.store()
+        with patch("handoff.time.time", side_effect=[self.t + 236, self.t + 237]):
+            result = handoff.latest(self.run, self.manifest, reserve_seconds=60)
+        self.assertEqual(result["rows"][2]["reason"], "QUOTE_WINDOW_TOO_SHORT")
+        with patch("handoff.time.time", side_effect=[self.t + 236, self.t + 235]):
+            with self.assertRaisesRegex(ValueError, "clock moved"):
+                handoff.latest(self.run, self.manifest)
+
+    def test_evidence_replaced_during_handoff(self):
+        path = self.store()
+        assess = handoff.assess
+
+        def replace(*args, **kwargs):
+            result = assess(*args, **kwargs)
+            path.write_bytes(b"{}")
+            return result
+
+        with patch("handoff.assess", side_effect=replace):
+            with self.assertRaisesRegex(ValueError, "changed during"):
+                handoff.latest(self.run, self.manifest)
+
+    def test_reserve_cli(self):
+        self.ev["manifest"]["grants"] = self.ev["manifest"]["grants"][2:3]
+        self.terms = copy.deepcopy(self.ev["manifest"])
+        self.store()
+        for delay, code in [(236, 0), (237, 1)]:
+            stdout = io.StringIO()
+            argv = ["handoff.py", str(self.run), str(self.manifest), "--reserve-seconds", "60"]
+            with patch("sys.argv", argv), patch("handoff.time.time", return_value=self.t + delay), redirect_stdout(stdout):
+                self.assertEqual(handoff.main(), code)
+            self.assertEqual(json.loads(stdout.getvalue())["reserve_seconds"], 60)
+
     def test_changed_or_missing_terms(self):
         self.terms["grants"].reverse()
         self.assertEqual(self.check(0)["rows"][2]["status"], "PASS")
@@ -108,8 +162,8 @@ class HandoffTests(unittest.TestCase):
     def test_changed_during_read(self):
         self.store()
         assess = handoff.assess
-        def simultaneous(*args):
-            result = assess(*args)
+        def simultaneous(*args, **kwargs):
+            result = assess(*args, **kwargs)
             self.manifest.write_text("{}", encoding="utf8")
             return result
         with patch("handoff.assess", side_effect=simultaneous):

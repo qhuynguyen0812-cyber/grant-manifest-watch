@@ -10,6 +10,12 @@ Before a Solana grant goes out, will the recipient get the asset and value they 
 
 **Would a 1,000 BERN award arrive in full?** The recorded fee leaves 973.1 BERN, so the agent holds the example grant. [Check the fee against real transfers](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/#fee-check) in two mainnet transactions. The same rule accounted for all six balance changes across four transfers, including an account that forwarded everything. These transactions were selected after settlement to check the arithmetic.
 
+## Can the reviewer finish in time?
+
+[Try a 60-second review](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/handoff/). Select **3m 57s later**. The price still passes, but 59 seconds remain. Check **Allow 60 seconds for review** to see the watcher request a fresh observation. Step back to **3m 56s later**. The same grant now has exactly one minute left.
+
+Add `--reserve-seconds 60` to the handoff command below. The optional value is a whole number from 0 to 300 and defaults to zero. The agent checks the time again after reading the local files. Each original pass reports the latest start time in Unix seconds. A short window returns `QUOTE_WINDOW_TOO_SHORT` and an expired quote returns `QUOTE_EXPIRED_SINCE_CAPTURE`. This allowance tests only quote age. Market prices and onchain conditions may change sooner.
+
 ## What if a reviewer arrives late?
 
 [Move the clock forward by one second](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/handoff/). At capture, the 50 PYUSD proposal met its $50 floor. The price was already four seconds old. A reviewer arriving 296 seconds later would see the last valid second. At 297 seconds the result changes to review. The delay is simulated using the first recorded quote.

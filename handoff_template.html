@@ -36,6 +36,11 @@ button[aria-pressed=true]{background:#185c4c;border-color:#185c4c;color:#fff;fon
 #bar{height:100%;background:#227854;border-radius:5px;min-width:2px}
 .expired #bar{background:#a76821}
 #why{font-size:15px}
+#reserve-box{margin-top:14px;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600}
+#reserve{width:19px;height:19px;accent-color:#185c4c;flex:none}
+#hint{border-top:1px solid #b5cac1;margin-top:16px;padding-top:12px;font-size:14px}
+#hint code{display:block;font-weight:600;margin-top:6px;overflow-wrap:anywhere}
+.demo>*{min-width:0}
 .note,footer{font-size:14px;margin-top:14px;color:#4f625e}
 .counts{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
 .counts b{border-radius:6px;background:#e5ede8;padding:5px 10px;font-size:14px}
@@ -86,15 +91,18 @@ tbody tr{scroll-margin:16px}
 <section class="demo" aria-label="Simulate a delayed review">
 <div><h3>When do you read the result?</h3>
 <div id="options" role="group" aria-label="Time since capture" hidden>
-<button aria-pressed="true">At capture</button><button aria-pressed="false">4m 56s later</button>
+<button aria-pressed="true">At capture</button><button aria-pressed="false">3m 56s later</button>
+<button aria-pressed="false">3m 57s later</button><button aria-pressed="false">4m 56s later</button>
 <button aria-pressed="false">4m 57s later</button><button aria-pressed="false">10m later</button>
 </div>
+<label id="reserve-box" hidden><input type="checkbox" id="reserve">Allow 60 seconds for review</label>
 <p class="note"><a href="@@BUNDLE@@">Check 01 evidence</a> · Simulated delay, recorded price.</p>
 <noscript>The quote is valid at 4m 56s and expires a second later.</noscript></div>
 <div class="readout" aria-live="polite" aria-atomic="true">
 <div id="verdict"><b id="state">PASS</b><span id="age">Quote age 4s / 300s</span></div>
 <div class="track" aria-hidden="true"><div id="bar" style="width:1.333%"></div></div>
 <p id="why">296 seconds remain before the age limit. This checks the recorded quote only.</p>
+<p id="hint">Try 3m 57s with the box checked. Does a reviewer still have a full minute?<code id="flag">--reserve-seconds 0</code></p>
 </div></section>
 <section>
 <div class="kicker">@@PERIOD@@ UTC · @@LENGTH@@</div>
@@ -123,20 +131,30 @@ tbody tr{scroll-margin:16px}
 const scenarios=@@SCENARIOS@@;
 const group=document.getElementById('options');
 const choices=Array.from(group.querySelectorAll('button'));
+let active=0;
+const reserve=document.getElementById('reserve');
 function select(i){
-  const {age,status}=scenarios[i];
+  active=i;
+  const {age,status:original,reserved}=scenarios[i];
+  const status=reserve.checked?reserved:original;
+  const seconds=reserve.checked?60:0;
+  document.getElementById('flag').textContent='--reserve-seconds '+seconds;
   const expired=status==='REVIEW';
   choices.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
   document.querySelector('.readout').classList.toggle('expired',expired);
   document.getElementById('state').textContent=status;
   document.getElementById('age').textContent='Quote age '+age+'s / 300s';
   document.getElementById('bar').style.width=Math.min(100,age/3)+'%';
-  document.getElementById('why').textContent=expired?
-    'The quote is too old. Run a new check before relying on this result.':
-    age===300?'Last valid second. One second later the agent requires review.':
-    (300-age)+' seconds remain before the age limit. This checks the recorded quote only.';
+  const left=300-age;
+  document.getElementById('why').textContent=original==='REVIEW'?
+    'This quote has expired. Fetch fresh evidence.':
+    expired?'The quote still meets the age limit, but only '+left+' seconds remain. Review needs 60. Fetch fresh evidence.':
+    left===seconds?'Last valid start. One second later, the remaining time falls below the requirement.':
+    left+' seconds remain. You can wait '+(left-seconds)+' more seconds before starting this review.';
 }
 choices.forEach((b,i)=>b.addEventListener('click',()=>select(i)));
+document.getElementById('reserve-box').hidden=false;
+reserve.onchange=()=>select(active);
 group.hidden=false;
 select(0);
 
