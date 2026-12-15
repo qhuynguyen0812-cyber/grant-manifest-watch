@@ -4,11 +4,25 @@ Before a Solana grant goes out, will the recipient get the asset and value they 
 
 [Open the review queue](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/) · [Run offline with Python 3.10+](#try-it-offline)
 
+**[When is a recent pass already wrong?](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/boundary/overlap.html)** Set the age limit to 103 seconds. Two saved CoinGecko prices valued the same sample grant at exactly $50. By the next check, one still met the minimum and the other fell $0.000600 short. Set the limit to 300 seconds to see every eligible pair, including a rate limit.
+
 1. **Find the mistake.** Expand **copied-mint**. A row promising USDC points at the PYUSD mint. Compare the expected and supplied addresses.
 2. **Explain a reversal.** [Compare checks 2 and 4](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/edits/timeline.html#grant-travel-grant). The same 50 USDC value produced different decisions. Follow either check to the supporting JSON.
 3. **Watch a price lookup fail.** [Follow one 50 PYUSD grant through three checks](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/boundary/index.html#recovery). It met the $50 minimum exactly. A rate limit triggered review. When the feed recovered, the grant fell $0.001200 short. Select a check to see the USDC comparison, then open its JSON.
 
 **Would a 1,000 BERN award arrive in full?** The recorded fee leaves 973.1 BERN, so the agent holds the example grant. [Check the fee against real transfers](https://qhuynguyen0812-cyber.github.io/grant-manifest-watch/demo/#fee-check) in two mainnet transactions. The same rule accounted for all six balance changes across four transfers, including an account that forwarded everything. These transactions were selected after settlement to check the arithmetic.
+
+## Does checking the age alone work?
+
+Run [`python overlap.py`](overlap.py) locally with Python 3.10+ and open [the comparison](demo/boundary/overlap.html). It uses the eleven recorded checks of the same 50 PYUSD award. A temporary queue is rebuilt in order. At each recorded time the standard handoff reads the latest observation. Separately, the replay revalidates each earlier passing observation in isolation with the same clock and terms. The age is calculated from the original CoinGecko quote timestamp, including its age at capture.
+
+| Earlier check | Later check | Old quote age | Isolated old result | Latest evidence |
+| --- | --- | ---: | --- | --- |
+| 3 | 4 | 103 s | PASS | HOLD at $49.999400 |
+| 6 | 7 | 103 s | PASS | PASS at $50.000000 |
+| 7 | 8 | 105 s | PASS | REVIEW after HTTP 429 |
+
+At the 300-second limit, three earlier passes formed nine pairs with seven distinct later checks. The latest queue passed twice, held five times and asked for review twice across those pairs. Both review pairs refer to the same outage. These are overlapping comparisons on a short fixed recording. The agent does not fall back to an old pass. The filter only selects pairs for inspection, leaving actual verdicts unchanged.
 
 ## Would a stale queue reach the reviewer?
 

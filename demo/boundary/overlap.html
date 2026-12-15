@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Two approvals, 103 seconds old · Grant Manifest Watch</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+:root{font:16px/1.45 'Segoe UI',Arial,sans-serif;color:#193d38;background:#f6f7f2;font-variant-numeric:tabular-nums}
+body,h1,h2,p{margin:0}
+main,nav{width:min(940px,91%);margin:auto}
+header{background:#143c38}
+nav{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:15px 0;color:#c8e0d6}
+nav a{color:white;font-weight:bold}
+a{color:#146153;text-underline-offset:3px}
+a:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid #cc6a2e;outline-offset:3px}
+main{padding:30px 0 40px}
+h1,h2{font:normal clamp(32px,5vw,48px)/1.07 Georgia,serif;letter-spacing:-1.3px;margin:9px 0 13px}
+h2{font-size:28px;letter-spacing:-.6px}
+.kicker,nav span{font:600 12px/1.4 Consolas,monospace;letter-spacing:1px}
+.kicker{color:#446c60}
+p{max-width:76ch}
+.cases,.panel,.results{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:20px 0}
+.cases article{border-radius:12px;padding:18px 22px;background:#f6e7de;color:#853718;border:1px solid #ead0c5}
+.cases article:last-child{background:#deeee4;color:#18553f;border-color:#c4dfd3}
+.cases a{color:inherit;font-weight:650}
+.cases strong{display:block;font-size:clamp(19px,3vw,26px);margin:6px 0;letter-spacing:-.6px}
+.panel{grid-template-columns:1fr 1.35fr;gap:22px;align-items:center;padding:20px 24px;border:1px solid #c8d7d0;background:white;border-radius:12px}
+label{display:flex;justify-content:space-between;gap:6px;font-weight:650}
+input{display:block;width:100%;accent-color:#175c4a;margin:7px 0;height:27px}
+button{background:#f5f7f5;color:inherit;border:1px solid #b2c8bc;border-radius:7px;font:600 14px 'Segoe UI',sans-serif;min-height:38px;padding:6px 12px;cursor:pointer}
+button:hover,button[aria-pressed=true]{background:#18473e;color:white}
+#presets{display:flex;gap:6px;flex-wrap:wrap}
+.results{grid-template-columns:repeat(3,1fr);margin:0 0 7px;gap:8px}
+.results b{font:32px/1 Georgia,serif;display:block}
+.results span{font-size:14px;font-weight:600}
+#explain,caption,footer{font-size:14px;color:#435d59}
+table{border-collapse:collapse;text-align:left;width:100%;font-size:15px}
+caption{text-align:left;padding:0 0 12px}
+th,td{padding:9px 8px}
+thead{background:#e4ebe5}
+tbody tr{border-bottom:1px solid #d6ded8}
+[data-result=HOLD] b{color:#913711}
+[data-result=REVIEW] b{color:#835311}
+[data-result=PASS] b{color:#156043}
+#empty{padding:16px 0}
+footer{padding:20px 0 0}
+footer p{margin:0 0 12px}
+[hidden]{display:none!important}
+@media(max-width:730px){
+  .panel{grid-template-columns:1fr;padding:16px;gap:18px}
+  .cases{gap:8px}
+  .cases article{padding:12px}
+  .cases strong{font-size:18px}
+  nav span{display:none}
+  main{padding-top:20px}
+  table{font-size:13px}
+  th,td{padding:9px 4px}
+  .cases p{font-size:14px}
+}
+@media(max-width:540px){
+  .cases{grid-template-columns:1fr;margin:15px 0}
+  .cases strong{display:inline-block;margin:0 0 0 5px}
+  .cases a,.cases strong{font-size:15px}
+  .cases p{margin-top:5px}
+  tr>:nth-child(3){display:none}
+  td,th{font-size:12px;padding:10px 2px}
+  tbody th{white-space:nowrap}
+  .results span{font-size:12px}
+  button{padding:6px 9px}
+}
+@media(max-width:350px){.cases strong{display:block;margin:4px 0}td,th{font-size:11px}}
+</style>
+<header><nav><a href="../index.html">← Grant Manifest Watch</a><span>SOLANA MAINNET · REPLAY</span></nav></header>
+<main>
+<p class="kicker">12 DEC 2026 UTC · 50 PYUSD · $50 MINIMUM</p>
+<h1>Same age. Different decisions.</h1>
+<p>Take two checks where the same grant met its $50 minimum. At each follow-up the earlier quote was 103 seconds old. The agent checked again. Only one of the two new prices still met the minimum.</p>
+<div class="cases">
+  <article><a href="index.html#check-4">Check 3 → 4</a> <strong>HOLD · $49.999400</strong><p>Short by $0.000600. Rounding to cents hides the difference.</p></article>
+  <article><a href="index.html#check-7">Check 6 → 7</a> <strong>PASS · $50.000000</strong><p>The new price still meets the minimum exactly.</p></article>
+</div>
+<h2>Would an older pass still agree?</h2>
+<p>Change the maximum age of the old quote to filter the comparisons. Each old check still says PASS under that time limit. The table shows what the agent found with newer evidence.</p>
+<section class="panel" aria-label="Quote age comparison">
+  <div id="controls" hidden>
+    <label for="limit">Old quote age limit <output id="value" for="limit">300 s</output></label>
+    <input id="limit" type="range" min="0" max="300" value="300" step="1">
+    <div id="presets"><button>90 s</button><button>103 s</button><button>190 s</button><button>300 s</button></div>
+  </div>
+  <noscript>All pairs up to 300 seconds are shown. The age filter needs JavaScript.</noscript>
+  <div role="status" aria-atomic="true">
+    <div class="results"><span><b id="PASS">2</b>Still pass</span><span><b id="REVIEW">2</b>Need review</span><span><b id="HOLD">5</b>Now held</span></div>
+    <p id="explain">9 pairs across 7 distinct later checks. Multiple pairs can refer to the same check.</p>
+  </div>
+</section>
+<table>
+<caption>Open either check number for the raw record. Age is measured from the original CoinGecko quote timestamp to the later check.</caption>
+<thead><tr><th scope="col">Old → New</th><th scope="col">Age</th><th scope="col">New · UTC</th><th scope="col">Decision</th><th scope="col">New value</th></tr></thead>
+<tbody>
+<tr data-age="103" data-result="HOLD"><th scope="row"><a href="0003-59299b594fcab3d1.json">#3</a> → <a href="0004-d24289c3971c7964.json">#4</a></th><td>103 s</td><td>23:38:53</td><td><b>HOLD</b></td><td>$49.999400</td></tr>
+<tr data-age="103" data-result="PASS"><th scope="row"><a href="0006-fa35cf3a3fbaa36d.json">#6</a> → <a href="0007-49fbb9af9ebd4eae.json">#7</a></th><td>103 s</td><td>23:43:08</td><td><b>PASS</b></td><td>$50.000000</td></tr>
+<tr data-age="105" data-result="REVIEW"><th scope="row"><a href="0007-49fbb9af9ebd4eae.json">#7</a> → <a href="0008-c43754c72d6755ae.json">#8</a></th><td>105 s</td><td>23:44:33</td><td><b>REVIEW</b></td><td>HTTP 429</td></tr>
+<tr data-age="188" data-result="REVIEW"><th scope="row"><a href="0006-fa35cf3a3fbaa36d.json">#6</a> → <a href="0008-c43754c72d6755ae.json">#8</a></th><td>188 s</td><td>23:44:33</td><td><b>REVIEW</b></td><td>HTTP 429</td></tr>
+<tr data-age="189" data-result="HOLD"><th scope="row"><a href="0003-59299b594fcab3d1.json">#3</a> → <a href="0005-6163e3d5631f6516.json">#5</a></th><td>189 s</td><td>23:40:19</td><td><b>HOLD</b></td><td>$49.999350</td></tr>
+<tr data-age="190" data-result="HOLD"><th scope="row"><a href="0007-49fbb9af9ebd4eae.json">#7</a> → <a href="0009-c36097974b2d7ffa.json">#9</a></th><td>190 s</td><td>23:45:58</td><td><b>HOLD</b></td><td>$49.998800</td></tr>
+<tr data-age="273" data-result="PASS"><th scope="row"><a href="0003-59299b594fcab3d1.json">#3</a> → <a href="0006-fa35cf3a3fbaa36d.json">#6</a></th><td>273 s</td><td>23:41:43</td><td><b>PASS</b></td><td>$50.000000</td></tr>
+<tr data-age="273" data-result="HOLD"><th scope="row"><a href="0006-fa35cf3a3fbaa36d.json">#6</a> → <a href="0009-c36097974b2d7ffa.json">#9</a></th><td>273 s</td><td>23:45:58</td><td><b>HOLD</b></td><td>$49.998800</td></tr>
+<tr data-age="273" data-result="HOLD"><th scope="row"><a href="0007-49fbb9af9ebd4eae.json">#7</a> → <a href="0010-6d86cd2a74fefc62.json">#10</a></th><td>273 s</td><td>23:47:21</td><td><b>HOLD</b></td><td>$49.999150</td></tr>
+</tbody>
+</table>
+<p id="empty" hidden>No earlier pass was that recent. The shortest overlap here was 103 seconds.</p>
+<footer>
+<p><b>What happened at check 8?</b> CoinGecko returned HTTP 429. The agent asked for review. Two older passes were still inside the five-minute window. Both pairs refer to <a href="index.html#recovery">the same missing price</a>.</p>
+<p>This replay includes every earlier passing check of one sample grant paired with every later check while its original quote was at most 300 seconds old. It covers 11 recorded observations with unchanged terms. The age-only comparison is hypothetical. The watcher uses the latest queue. No grants were paid, and these counts do not predict future outcomes.</p>
+<p><a href="index.html">All 11 checks</a> · <a href="../handoff/index.html#recovery">Test an interrupted save</a> · <a href="https://github.com/qhuynguyen0812-cyber/grant-manifest-watch/blob/main/overlap.py">Reproduce offline</a> · Data by <a href="https://www.coingecko.com/en/api">CoinGecko</a></p>
+</footer></main>
+<script>
+const controls=document.getElementById('controls')
+const slider=document.getElementById('limit')
+const rows=[...document.querySelectorAll('tbody tr')]
+const buttons=[...controls.querySelectorAll('button')]
+function filter(){
+  const age=slider.valueAsNumber
+  document.getElementById('value').textContent=age+' s'
+  slider.setAttribute('aria-valuetext',age+' seconds')
+  for(const button of buttons)button.setAttribute('aria-pressed',String(parseInt(button.textContent,10)===age))
+  const counts={PASS:0,REVIEW:0,HOLD:0}
+  const later=new Set()
+  for(const row of rows){
+    row.hidden=Number(row.dataset.age)>age
+    if(!row.hidden){
+      counts[row.dataset.result]++
+      later.add(row.querySelector('a:last-of-type').getAttribute('href'))
+    }
+  }
+  for(const state of Object.keys(counts))document.getElementById(state).textContent=counts[state]
+  document.getElementById('empty').hidden=!!later.size
+  const total=counts.PASS+counts.REVIEW+counts.HOLD
+  document.getElementById('explain').textContent=total+' pairs across '+later.size+' distinct later checks.'+
+    (total>later.size?' Multiple pairs can refer to the same check.':'')
+}
+for(const button of buttons)button.onclick=()=>{slider.value=parseInt(button.textContent,10);filter()}
+slider.oninput=filter
+filter()
+controls.hidden=false
+</script>
+</html>

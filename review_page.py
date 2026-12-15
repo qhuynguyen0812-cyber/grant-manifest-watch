@@ -148,7 +148,7 @@ Its balance ended unchanged, even though both transfers incurred fees.</p>
 
 def page(bundle, evidence_name, example=False, previous=None, previous_name=None, history_name=None,
          *, bern_check=None, bern_name=None, timeline_name=None, floor_name=None, edits_name=None, boundary_name=None,
-         handoff_name=None):
+         handoff_name=None, overlap_name=None):
     decisions = verify_bundle(bundle)
     panel = ""
     if bern_check is not None:
@@ -237,6 +237,17 @@ def page(bundle, evidence_name, example=False, previous=None, previous_name=None
     if boundary_name:
         fixture = ('<p class="note">Sample grants from a recorded check. Open any row for evidence. '
                    + link(boundary_name + "#recovery", "See how the agent handled a missing price →") + '</p>')
+    if overlap_name:
+        css += (".queue .overlap{margin:12px 0;background:#e7f2eb;font-size:15px;line-height:1.5;"
+                "border-color:#b9d4c3;padding:12px 16px}.overlap small{display:block;margin-top:4px}"
+                ".queue .overlap a{color:#125043}.overlap strong{margin-right:5px}")
+        if not example or not boundary_name:
+            raise ValueError("The overlap replay requires the recorded boundary example.")
+        fixture = ('<p class="note">Open a grant below for evidence from this recorded example.</p>'
+                   '<aside class="overlap"><strong>When should the agent stop trusting a pass?</strong> '
+                   + link(overlap_name, "Compare two 103-second-old quotes →")
+                   + ' <small>Separate replay · 12 Dec · 50 PYUSD · '
+                   + link(boundary_name + "#recovery", "Missing price") + '</small></aside>')
     errors = "".join(f"<li>{h(source)} · {h(message)}</li>" for source, message in snap.get("errors",{}).items())
     if errors:
         errors = "<aside><strong>Unavailable sources</strong><ul>"+errors+"</ul></aside>"
@@ -281,6 +292,7 @@ if __name__ == "__main__":
     p.add_argument("--timeline-page", type=Path, help="link to the replay of a watch run")
     p.add_argument("--bern-check", type=Path, help="recorded demo only, path to the BERN comparison")
     p.add_argument("--handoff-page", type=Path, help="the recorded handoff experiment")
+    p.add_argument("--overlap-page", type=Path, help="the paired quote-age replay")
     args = p.parse_args()
     def relative(path):
         return quote(Path(os.path.relpath(path.resolve(), args.output.resolve().parent)).as_posix())
@@ -294,4 +306,5 @@ if __name__ == "__main__":
                                   handoff_name=relative(args.handoff_page) if args.handoff_page else None,
                                   edits_name=relative(args.edits_page) if args.edits_page else None,
                                   floor_name=relative(args.floor_page) if args.floor_page else None,
+                                  overlap_name=relative(args.overlap_page) if args.overlap_page else None,
                                   timeline_name=relative(args.timeline_page) if args.timeline_page else None))
